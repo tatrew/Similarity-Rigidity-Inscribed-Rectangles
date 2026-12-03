@@ -8,15 +8,18 @@ Lean 4 / Mathlib axioms `[propext, Classical.choice, Quot.sound]`, with zero `so
 zero custom axioms, and zero `Lean.ofReduceBool`.
 -/
 
--- Module 1: RectBasic (5 theorems)
+-- Module 1: RectBasic (7 theorems)
 #print axioms RectRigidity.F_rect_rectQuadPos
+#print axioms RectRigidity.rectQuadPos_injective
 #print axioms RectRigidity.rect_parallelogram_identity
+#print axioms RectRigidity.norm_F_rect_le
 #print axioms RectRigidity.det_rectMat_trig
 #print axioms RectRigidity.det_rectMat_similarity_obstruction
 #print axioms RectRigidity.lemma_4D_rect_contraction
 
--- Module 2: RigidityPDE (7 theorems)
+-- Module 2: RigidityPDE (8 theorems)
 #print axioms RectRigidity.det_walshRectMat
+#print axioms RectRigidity.psiJetJac_hasDerivAt
 #print axioms RectRigidity.det_DPsi_leading_R3
 #print axioms RectRigidity.rigidity_integrability_complex_pde
 #print axioms RectRigidity.rigidity_classification_polarized

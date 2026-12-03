@@ -52,17 +52,9 @@ noncomputable def F_rect (α : ℝ) (P : Quad) : Vec4 :=
      ((P 2).1 - (P 0).1) - (Real.cos α * ((P 3).1 - (P 1).1) - Real.sin α * ((P 3).2 - (P 1).2)),
      ((P 2).2 - (P 0).2) - (Real.sin α * ((P 3).1 - (P 1).1) + Real.cos α * ((P 3).2 - (P 1).2)) ]
 
-/-- Explicit circumcenter-radius-angle rectangle constructor `rectQuad α cx cy R a`:
-vertices `c + R e_r(a), c + R e_r(a + α), c - R e_r(a), c - R e_r(a + α)`. -/
-noncomputable def rectQuad (α cx cy R a : ℝ) : Quad :=
-  ![ (cx + R * Real.cos a, cy + R * Real.sin a),
-     (cx + R * Real.cos (a + α), cy + R * Real.sin (a + α)),
-     (cx - R * Real.cos a, cy - R * Real.sin a),
-     (cx - R * Real.cos (a + α), cy - R * Real.sin (a + α)) ]
-
-/-- Wait: check orientation of `rectQuad`: `P₂ - P₀ = -2R e_r(a)` and `P₃ - P₁ = -2R e_r(a + α)`,
-so `P₃ - P₁ = R_α (P₂ - P₀)`, i.e. `P₂ - P₀ = R_{-α} (P₃ - P₁)`!
-To match `F_rect α P = 0` (`P₂ - P₀ = R_α (P₃ - P₁)`), use angle `a - α` for `P₁, P₃`. -/
+/-- Explicit circumcenter-radius-angle rectangle constructor `rectQuadPos α cx cy R a`:
+vertices `c + R e_r(a), c + R e_r(a - α), c - R e_r(a), c - R e_r(a - α)`, oriented so that
+`P₂ - P₀ = R_α (P₃ - P₁)` and hence `F_rect α (rectQuadPos α cx cy R a) = 0`. -/
 noncomputable def rectQuadPos (α cx cy R a : ℝ) : Quad :=
   ![ (cx + R * Real.cos a, cy + R * Real.sin a),
      (cx + R * Real.cos (a - α), cy + R * Real.sin (a - α)),
@@ -91,6 +83,121 @@ lemma F_rect_rectQuadPos (α cx cy R a : ℝ) :
     rw [Real.cos_sub, Real.sin_sub]
     have htrig := Real.cos_sq_add_sin_sq α
     linear_combination 2 * R * Real.sin a * htrig
+
+/-- Rotating `rectQuadPos α cx cy R a` by angle `φ` around the origin rotates the circumcenter
+by `φ` and shifts the orientation angle to `a + φ`, preserving the circumradius `R`. -/
+lemma rot2_rectQuadPos (φ α cx cy R a : ℝ) :
+    (fun k => rot2 φ (rectQuadPos α cx cy R a k)) =
+      rectQuadPos α (rot2 φ (cx, cy)).1 (rot2 φ (cx, cy)).2 R (a + φ) := by
+  ext k
+  · fin_cases k
+    · change Real.cos φ * (cx + R * Real.cos a) - Real.sin φ * (cy + R * Real.sin a) =
+        (Real.cos φ * cx - Real.sin φ * cy) + R * Real.cos (a + φ)
+      rw [Real.cos_add]; ring
+    · change Real.cos φ * (cx + R * Real.cos (a - α)) - Real.sin φ * (cy + R * Real.sin (a - α)) =
+        (Real.cos φ * cx - Real.sin φ * cy) + R * Real.cos (a + φ - α)
+      have harg : a + φ - α = (a - α) + φ := by ring
+      rw [harg, Real.cos_add]; ring
+    · change Real.cos φ * (cx - R * Real.cos a) - Real.sin φ * (cy - R * Real.sin a) =
+        (Real.cos φ * cx - Real.sin φ * cy) - R * Real.cos (a + φ)
+      rw [Real.cos_add]; ring
+    · change Real.cos φ * (cx - R * Real.cos (a - α)) - Real.sin φ * (cy - R * Real.sin (a - α)) =
+        (Real.cos φ * cx - Real.sin φ * cy) - R * Real.cos (a + φ - α)
+      have harg : a + φ - α = (a - α) + φ := by ring
+      rw [harg, Real.cos_add]; ring
+  · fin_cases k
+    · change Real.sin φ * (cx + R * Real.cos a) + Real.cos φ * (cy + R * Real.sin a) =
+        (Real.sin φ * cx + Real.cos φ * cy) + R * Real.sin (a + φ)
+      rw [Real.sin_add]; ring
+    · change Real.sin φ * (cx + R * Real.cos (a - α)) + Real.cos φ * (cy + R * Real.sin (a - α)) =
+        (Real.sin φ * cx + Real.cos φ * cy) + R * Real.sin (a + φ - α)
+      have harg : a + φ - α = (a - α) + φ := by ring
+      rw [harg, Real.sin_add]; ring
+    · change Real.sin φ * (cx - R * Real.cos a) + Real.cos φ * (cy - R * Real.sin a) =
+        (Real.sin φ * cx + Real.cos φ * cy) - R * Real.sin (a + φ)
+      rw [Real.sin_add]; ring
+    · change Real.sin φ * (cx - R * Real.cos (a - α)) + Real.cos φ * (cy - R * Real.sin (a - α)) =
+        (Real.sin φ * cx + Real.cos φ * cy) - R * Real.sin (a + φ - α)
+      have harg : a + φ - α = (a - α) + φ := by ring
+      rw [harg, Real.sin_add]; ring
+
+/-- Non-degeneracy: whenever `R > 0` and `α ∈ (0, π)`, all four vertices of
+`rectQuadPos α cx cy R a` are pairwise distinct. -/
+theorem rectQuadPos_injective {α cx cy R a : ℝ}
+    (hR : 0 < R) (hα0 : 0 < α) (hαpi : α < Real.pi) :
+    Function.Injective (rectQuadPos α cx cy R a) := by
+  have hsin_pos : 0 < Real.sin α := Real.sin_pos_of_pos_of_lt_pi hα0 hαpi
+  have hR_ne : R ≠ 0 := ne_of_gt hR
+  have hdiff_unit : ∀ (s1 s2 : ℝ), s1 ^ 2 = 1 → s2 ^ 2 = 1 →
+      (s1 * Real.cos a = s2 * Real.cos (a - α) ∧ s1 * Real.sin a = s2 * Real.sin (a - α)) →
+      False := by
+    intro s1 s2 hs1 hs2 ⟨hc, hs⟩
+    have hcross : s1 * s2 * Real.sin α = 0 := by
+      have h1 : Real.sin α = Real.sin (a - (a - α)) := by ring_nf
+      rw [h1, Real.sin_sub]
+      linear_combination s2 * Real.cos (a - α) * hs - s2 * Real.sin (a - α) * hc
+    have hs1_ne : s1 ≠ 0 := fun h => by rw [h] at hs1; norm_num at hs1
+    have hs2_ne : s2 ≠ 0 := fun h => by rw [h] at hs2; norm_num at hs2
+    exact mul_ne_zero (mul_ne_zero hs1_ne hs2_ne) (ne_of_gt hsin_pos) hcross
+  have hanti : ∀ (t : ℝ), (Real.cos t = -Real.cos t ∧ Real.sin t = -Real.sin t) → False := by
+    intro t ⟨hc, hs⟩
+    have hc0 : Real.cos t = 0 := by linarith
+    have hs0 : Real.sin t = 0 := by linarith
+    have h1 := Real.cos_sq_add_sin_sq t
+    rw [hc0, hs0] at h1
+    norm_num at h1
+  intro i j hij
+  have hx := congrArg Prod.fst hij
+  have hy := congrArg Prod.snd hij
+  fin_cases i <;> fin_cases j <;> try rfl
+  · -- 0 = 1
+    exfalso; apply hdiff_unit 1 1 (by norm_num) (by norm_num)
+    exact ⟨mul_left_cancel₀ hR_ne (by dsimp [rectQuadPos] at hx; linarith),
+           mul_left_cancel₀ hR_ne (by dsimp [rectQuadPos] at hy; linarith)⟩
+  · -- 0 = 2
+    exfalso; apply hanti a
+    exact ⟨mul_left_cancel₀ hR_ne (by dsimp [rectQuadPos] at hx; linarith),
+           mul_left_cancel₀ hR_ne (by dsimp [rectQuadPos] at hy; linarith)⟩
+  · -- 0 = 3
+    exfalso; apply hdiff_unit 1 (-1) (by norm_num) (by norm_num)
+    exact ⟨mul_left_cancel₀ hR_ne (by dsimp [rectQuadPos] at hx; linarith),
+           mul_left_cancel₀ hR_ne (by dsimp [rectQuadPos] at hy; linarith)⟩
+  · -- 1 = 0
+    exfalso; apply hdiff_unit 1 1 (by norm_num) (by norm_num)
+    exact ⟨mul_left_cancel₀ hR_ne (by dsimp [rectQuadPos] at hx; linarith),
+           mul_left_cancel₀ hR_ne (by dsimp [rectQuadPos] at hy; linarith)⟩
+  · -- 1 = 2
+    exfalso; apply hdiff_unit (-1) 1 (by norm_num) (by norm_num)
+    exact ⟨mul_left_cancel₀ hR_ne (by dsimp [rectQuadPos] at hx; linarith),
+           mul_left_cancel₀ hR_ne (by dsimp [rectQuadPos] at hy; linarith)⟩
+  · -- 1 = 3
+    exfalso; apply hanti (a - α)
+    exact ⟨mul_left_cancel₀ hR_ne (by dsimp [rectQuadPos] at hx; linarith),
+           mul_left_cancel₀ hR_ne (by dsimp [rectQuadPos] at hy; linarith)⟩
+  · -- 2 = 0
+    exfalso; apply hanti a
+    exact ⟨mul_left_cancel₀ hR_ne (by dsimp [rectQuadPos] at hx; linarith),
+           mul_left_cancel₀ hR_ne (by dsimp [rectQuadPos] at hy; linarith)⟩
+  · -- 2 = 1
+    exfalso; apply hdiff_unit (-1) 1 (by norm_num) (by norm_num)
+    exact ⟨mul_left_cancel₀ hR_ne (by dsimp [rectQuadPos] at hx; linarith),
+           mul_left_cancel₀ hR_ne (by dsimp [rectQuadPos] at hy; linarith)⟩
+  · -- 2 = 3
+    exfalso; apply hdiff_unit (-1) (-1) (by norm_num) (by norm_num)
+    exact ⟨mul_left_cancel₀ hR_ne (by dsimp [rectQuadPos] at hx; linarith),
+           mul_left_cancel₀ hR_ne (by dsimp [rectQuadPos] at hy; linarith)⟩
+  · -- 3 = 0
+    exfalso; apply hdiff_unit 1 (-1) (by norm_num) (by norm_num)
+    exact ⟨mul_left_cancel₀ hR_ne (by dsimp [rectQuadPos] at hx; linarith),
+           mul_left_cancel₀ hR_ne (by dsimp [rectQuadPos] at hy; linarith)⟩
+  · -- 3 = 1
+    exfalso; apply hanti (a - α)
+    exact ⟨mul_left_cancel₀ hR_ne (by dsimp [rectQuadPos] at hx; linarith),
+           mul_left_cancel₀ hR_ne (by dsimp [rectQuadPos] at hy; linarith)⟩
+  · -- 3 = 2
+    exfalso; apply hdiff_unit (-1) (-1) (by norm_num) (by norm_num)
+    exact ⟨mul_left_cancel₀ hR_ne (by dsimp [rectQuadPos] at hx; linarith),
+           mul_left_cancel₀ hR_ne (by dsimp [rectQuadPos] at hy; linarith)⟩
 
 /-- **Universal Parallelogram Identity**: Every rectangle `F_rect α P = 0` of any aspect ratio
 satisfies `‖P₀‖₂² + ‖P₂‖₂² = ‖P₁‖₂² + ‖P₃‖₂²`. -/

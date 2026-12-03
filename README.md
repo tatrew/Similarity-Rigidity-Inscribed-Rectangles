@@ -18,10 +18,10 @@ Companion Lean 4 formalization (`v4.37.0-rc1` + Mathlib4) and LaTeX manuscript f
 ## Verification Status
 
 - **Lean 4 version:** `v4.37.0-rc1` + Mathlib4 (`autoImplicit = false`, `relaxedAutoImplicit = false`)
-- **Total formalized Lean code:** 3,110 lines across 5 modules (`RectBasic`, `RigidityPDE`, `InvertedPicket`, `SpiralTheorem`, `GlobalDichotomy`)
-- **Audited theorems:** **29 / 29** strictly on `[propext, Classical.choice, Quot.sound]`
+- **Total formalized Lean code:** 3,353 lines across 5 library modules (`RectBasic`, `RigidityPDE`, `InvertedPicket`, `SpiralTheorem`, `GlobalDichotomy`; 3,409 lines including root import and `AuditAxioms.lean`)
+- **Audited theorems:** **32 / 32** strictly on `[propext, Classical.choice, Quot.sound]`
 - **Forbidden tokens:** `0 sorry`, `0 axiom`, `0 admit`, `0 native_decide`, `0 unsafe`
-- **Manuscript:** `paper/similarity_rigidity_rectangles.pdf` (18 pages, `0` errors, `0` warnings, `0` `Overfull \hbox`, 3 vector TikZ figures)
+- **Manuscript:** `paper/similarity_rigidity_rectangles.pdf` (19 pages, `0` errors, `0` warnings, `0` `Overfull \hbox`, 3 vector TikZ figures, DCG/Springer-ready)
 
 ## Building Locally
 

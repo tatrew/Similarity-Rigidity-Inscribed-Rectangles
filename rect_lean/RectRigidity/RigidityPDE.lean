@@ -2,6 +2,9 @@ import Mathlib.Data.Matrix.Basic
 import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
 import Mathlib.Data.Complex.Basic
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
+import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
+import Mathlib.Analysis.Calculus.Deriv.Basic
+import Mathlib.Analysis.Calculus.Deriv.Pow
 import Mathlib.Tactic
 import RectRigidity.RectBasic
 
@@ -93,6 +96,167 @@ noncomputable def psiJetJac (α a R g hxx hxy hyy t30 t21 t12 t03 : ℝ) :
       dx0m, dy0m, -c0 * dx0m - s0 * dy0m,  R * ( s0 * dx0m - c0 * dy0m);
       dx1m, dy1m, -c1 * dx1m - s1 * dy1m,  R * ( s1 * dx1m - c1 * dy1m) ]
 
+/-- Chain rule for the 3-jet polynomial `uJet`: along any differentiable curve `t ↦ (x t, y t)`,
+the exact derivative of `uJet (x t) (y t)` is `uJetDx (x t) (y t) * x' + uJetDy (x t) (y t) * y'`. -/
+lemma hasDerivAt_uJet_comp (g hxx hxy hyy t30 t21 t12 t03 : ℝ)
+    {x y : ℝ → ℝ} {t x' y' : ℝ}
+    (hx : HasDerivAt x x' t) (hy : HasDerivAt y y' t) :
+    HasDerivAt (fun s => uJet g hxx hxy hyy t30 t21 t12 t03 (x s) (y s))
+      (uJetDx g hxx hxy hyy t30 t21 t12 (x t) (y t) * x' +
+       uJetDy hxx hxy hyy t21 t12 t03 (x t) (y t) * y') t := by
+  unfold uJet uJetDx uJetDy
+  have h1 : HasDerivAt (fun s => g * x s) (g * x') t := hx.const_mul g
+  have hx2 : HasDerivAt (fun s => x s * x s) (x' * x t + x t * x') t := hx.mul hx
+  have hy2 : HasDerivAt (fun s => y s * y s) (y' * y t + y t * y') t := hy.mul hy
+  have hxy' : HasDerivAt (fun s => x s * y s) (x' * y t + x t * y') t := hx.mul hy
+  have hx3 : HasDerivAt (fun s => x s * x s * x s)
+      ((x' * x t + x t * x') * x t + x t * x t * x') t := hx2.mul hx
+  have hy3 : HasDerivAt (fun s => y s * y s * y s)
+      ((y' * y t + y t * y') * y t + y t * y t * y') t := hy2.mul hy
+  have hx2y : HasDerivAt (fun s => x s * x s * y s)
+      ((x' * x t + x t * x') * y t + x t * x t * y') t := hx2.mul hy
+  have hxy2 : HasDerivAt (fun s => x s * (y s * y s))
+      (x' * (y t * y t) + x t * (y' * y t + y t * y')) t := hx.mul hy2
+  have h2 := (((hx2.const_mul hxx).add (hxy'.const_mul (2 * hxy))).add
+    (hy2.const_mul hyy)).const_mul (1 / 2 : ℝ)
+  have h3 := ((((hx3.const_mul t30).add (hx2y.const_mul (3 * t21))).add
+    (hxy2.const_mul (3 * t12))).add (hy3.const_mul t03)).const_mul (1 / 6 : ℝ)
+  have htot := (h1.add h2).add h3
+  have hfun : (fun s => g * x s + 1 / 2 * (hxx * x s ^ 2 + 2 * hxy * x s * y s + hyy * y s ^ 2) +
+      1 / 6 * (t30 * x s ^ 3 + 3 * t21 * x s ^ 2 * y s + 3 * t12 * x s * y s ^ 2 + t03 * y s ^ 3)) =
+      (((fun s => g * x s) + (fun s => 1 / 2 *
+        (((fun s => hxx * (x s * x s)) + (fun s => 2 * hxy * (x s * y s))) +
+          (fun s => hyy * (y s * y s))) s)) +
+       (fun s => 1 / 6 *
+        ((((fun s => t30 * (x s * x s * x s)) + (fun s => 3 * t21 * (x s * x s * y s))) +
+          (fun s => 3 * t12 * (x s * (y s * y s)))) +
+          (fun s => t03 * (y s * y s * y s))) s)) := by
+    ext s; simp only [Pi.add_apply]; ring
+  rw [hfun]
+  convert htot using 1
+  ring
+
+/-- **Certified Jacobian Bridge**: every entry `(k, j)` of `psiJetJac α a R ...` is literally the
+exact Mathlib `HasDerivAt` partial derivative of `(cx, cy, R, a) ↦ uJet (rectQuadPos α cx cy R a k)`
+at `(0, 0, R, a)` with respect to `cx` (`j=0`), `cy` (`j=1`), `R` (`j=2`), and `a` (`j=3`). -/
+theorem psiJetJac_hasDerivAt (α a R g hxx hxy hyy t30 t21 t12 t03 : ℝ) (k : Fin 4) :
+    let J := psiJetJac α a R g hxx hxy hyy t30 t21 t12 t03
+    let u := fun p : Pt => uJet g hxx hxy hyy t30 t21 t12 t03 p.1 p.2
+    HasDerivAt (fun cx => u (rectQuadPos α cx 0 R a k)) (J k 0) 0 ∧
+    HasDerivAt (fun cy => u (rectQuadPos α 0 cy R a k)) (J k 1) 0 ∧
+    HasDerivAt (fun r  => u (rectQuadPos α 0 0 r a k))  (J k 2) R ∧
+    HasDerivAt (fun φ  => u (rectQuadPos α 0 0 R φ k))  (J k 3) a := by
+  intro J u
+  have hsub : HasDerivAt (fun φ : ℝ => φ - α) 1 a := by
+    simpa using (hasDerivAt_id a).sub_const α
+  have hcos_sub : HasDerivAt (fun φ : ℝ => Real.cos (φ - α)) (-Real.sin (a - α)) a := by
+    have h := (Real.hasDerivAt_cos (a - α)).comp a hsub
+    simpa [Function.comp_def] using h
+  have hsin_sub : HasDerivAt (fun φ : ℝ => Real.sin (φ - α)) (Real.cos (a - α)) a := by
+    have h := (Real.hasDerivAt_sin (a - α)).comp a hsub
+    simpa [Function.comp_def] using h
+  fin_cases k
+  · refine ⟨?_, ?_, ?_, ?_⟩
+    · have h := hasDerivAt_uJet_comp g hxx hxy hyy t30 t21 t12 t03
+        ((hasDerivAt_id (0 : ℝ)).add_const (R * Real.cos a))
+        (hasDerivAt_const (0 : ℝ) (0 + R * Real.sin a))
+      convert h using 1
+      · ext s; simp [u, rectQuadPos]
+      · simp [J, psiJetJac]
+    · have h := hasDerivAt_uJet_comp g hxx hxy hyy t30 t21 t12 t03
+        (hasDerivAt_const (0 : ℝ) (0 + R * Real.cos a))
+        ((hasDerivAt_id (0 : ℝ)).add_const (R * Real.sin a))
+      convert h using 1
+      · ext s; simp [u, rectQuadPos]
+      · simp [J, psiJetJac]
+    · have h := hasDerivAt_uJet_comp g hxx hxy hyy t30 t21 t12 t03
+        (((hasDerivAt_id R).mul_const (Real.cos a)).const_add 0)
+        (((hasDerivAt_id R).mul_const (Real.sin a)).const_add 0)
+      convert h using 1
+      · ext s; simp [u, rectQuadPos]
+      · simp [J, psiJetJac]; ring
+    · have h := hasDerivAt_uJet_comp g hxx hxy hyy t30 t21 t12 t03
+        (((Real.hasDerivAt_cos a).const_mul R).const_add 0)
+        (((Real.hasDerivAt_sin a).const_mul R).const_add 0)
+      convert h using 1
+      · ext s; simp [u, rectQuadPos]
+      · simp [J, psiJetJac]; ring
+  · refine ⟨?_, ?_, ?_, ?_⟩
+    · have h := hasDerivAt_uJet_comp g hxx hxy hyy t30 t21 t12 t03
+        ((hasDerivAt_id (0 : ℝ)).add_const (R * Real.cos (a - α)))
+        (hasDerivAt_const (0 : ℝ) (0 + R * Real.sin (a - α)))
+      convert h using 1
+      · ext s; simp [u, rectQuadPos]
+      · simp [J, psiJetJac]
+    · have h := hasDerivAt_uJet_comp g hxx hxy hyy t30 t21 t12 t03
+        (hasDerivAt_const (0 : ℝ) (0 + R * Real.cos (a - α)))
+        ((hasDerivAt_id (0 : ℝ)).add_const (R * Real.sin (a - α)))
+      convert h using 1
+      · ext s; simp [u, rectQuadPos]
+      · simp [J, psiJetJac]
+    · have h := hasDerivAt_uJet_comp g hxx hxy hyy t30 t21 t12 t03
+        (((hasDerivAt_id R).mul_const (Real.cos (a - α))).const_add 0)
+        (((hasDerivAt_id R).mul_const (Real.sin (a - α))).const_add 0)
+      convert h using 1
+      · ext s; simp [u, rectQuadPos]
+      · simp [J, psiJetJac]; ring
+    · have h := hasDerivAt_uJet_comp g hxx hxy hyy t30 t21 t12 t03
+        ((hcos_sub.const_mul R).const_add 0)
+        ((hsin_sub.const_mul R).const_add 0)
+      convert h using 1
+      · ext s; simp [u, rectQuadPos]
+      · simp [J, psiJetJac]; ring
+  · refine ⟨?_, ?_, ?_, ?_⟩
+    · have h := hasDerivAt_uJet_comp g hxx hxy hyy t30 t21 t12 t03
+        ((hasDerivAt_id (0 : ℝ)).sub_const (R * Real.cos a))
+        (hasDerivAt_const (0 : ℝ) (0 - R * Real.sin a))
+      convert h using 1
+      · ext s; simp [u, rectQuadPos]
+      · simp [J, psiJetJac]
+    · have h := hasDerivAt_uJet_comp g hxx hxy hyy t30 t21 t12 t03
+        (hasDerivAt_const (0 : ℝ) (0 - R * Real.cos a))
+        ((hasDerivAt_id (0 : ℝ)).sub_const (R * Real.sin a))
+      convert h using 1
+      · ext s; simp [u, rectQuadPos]
+      · simp [J, psiJetJac]
+    · have h := hasDerivAt_uJet_comp g hxx hxy hyy t30 t21 t12 t03
+        (((hasDerivAt_id R).mul_const (Real.cos a)).const_sub 0)
+        (((hasDerivAt_id R).mul_const (Real.sin a)).const_sub 0)
+      convert h using 1
+      · ext s; simp [u, rectQuadPos]
+      · simp [J, psiJetJac]; ring
+    · have h := hasDerivAt_uJet_comp g hxx hxy hyy t30 t21 t12 t03
+        (((Real.hasDerivAt_cos a).const_mul R).const_sub 0)
+        (((Real.hasDerivAt_sin a).const_mul R).const_sub 0)
+      convert h using 1
+      · ext s; simp [u, rectQuadPos]
+      · simp [J, psiJetJac]; ring
+  · refine ⟨?_, ?_, ?_, ?_⟩
+    · have h := hasDerivAt_uJet_comp g hxx hxy hyy t30 t21 t12 t03
+        ((hasDerivAt_id (0 : ℝ)).sub_const (R * Real.cos (a - α)))
+        (hasDerivAt_const (0 : ℝ) (0 - R * Real.sin (a - α)))
+      convert h using 1
+      · ext s; simp [u, rectQuadPos]
+      · simp [J, psiJetJac]
+    · have h := hasDerivAt_uJet_comp g hxx hxy hyy t30 t21 t12 t03
+        (hasDerivAt_const (0 : ℝ) (0 - R * Real.cos (a - α)))
+        ((hasDerivAt_id (0 : ℝ)).sub_const (R * Real.sin (a - α)))
+      convert h using 1
+      · ext s; simp [u, rectQuadPos]
+      · simp [J, psiJetJac]
+    · have h := hasDerivAt_uJet_comp g hxx hxy hyy t30 t21 t12 t03
+        (((hasDerivAt_id R).mul_const (Real.cos (a - α))).const_sub 0)
+        (((hasDerivAt_id R).mul_const (Real.sin (a - α))).const_sub 0)
+      convert h using 1
+      · ext s; simp [u, rectQuadPos]
+      · simp [J, psiJetJac]; ring
+    · have h := hasDerivAt_uJet_comp g hxx hxy hyy t30 t21 t12 t03
+        ((hcos_sub.const_mul R).const_sub 0)
+        ((hsin_sub.const_mul R).const_sub 0)
+      convert h using 1
+      · ext s; simp [u, rectQuadPos]
+      · simp [J, psiJetJac]; ring
+
 /-- Constant (`R^0`) block of the rescaled Walsh–Hadamard Jacobian
 `diag(1, R⁻¹, 1, 1) * W * DΨ_α * diag(1, 1, 1, R⁻¹)`. -/
 noncomputable def walshM0 (α a g hxx hxy hyy : ℝ) : Matrix (Fin 4) (Fin 4) ℝ :=
@@ -154,22 +318,23 @@ lemma walsh_mul_psiJetJac (α a R g hxx hxy hyy t30 t21 t12 t03 : ℝ) :
      try ring)
 
 /-- General `4 × 4` block-structured pencil determinant lemma:
-all even powers of `R` vanish identically, and `det M = C₁ * R + Q₃ * R³ + Q₅ * R⁵ + Q₇ * R⁷`. -/
-lemma det_block_pencil (R : ℝ)
+there exist `R`-independent coefficients `C₃, C₅, C₇ ∈ ℝ` such that for **every** `R ∈ ℝ`,
+all even powers of `R` vanish identically and `det M(R) = C₁ * R + C₃ * R³ + C₅ * R⁵ + C₇ * R⁷`. -/
+lemma det_block_pencil
     (a00 b12 b13 b22 b23 b32 b33 : ℝ)
     (c02 c03 d10 d11 d20 d21 d30 d31 : ℝ)
     (e00 e01 f22 f23 f32 f33 : ℝ) :
-    let M : Matrix (Fin 4) (Fin 4) ℝ :=
-      !![ a00 + R ^ 2 * e00, R ^ 2 * e01, R * c02,               R * c03;
-          R * d10,           R * d11,     b12,                   b13;
-          R * d20,           R * d21,     b22 + R ^ 2 * f22,     b23 + R ^ 2 * f23;
-          R * d30,           R * d31,     b32 + R ^ 2 * f32,     b33 + R ^ 2 * f33 ]
-    ∃ Q3 : ℝ,
+    ∃ C3 C5 C7 : ℝ, ∀ R : ℝ,
+      let M : Matrix (Fin 4) (Fin 4) ℝ :=
+        !![ a00 + R ^ 2 * e00, R ^ 2 * e01, R * c02,               R * c03;
+            R * d10,           R * d11,     b12,                   b13;
+            R * d20,           R * d21,     b22 + R ^ 2 * f22,     b23 + R ^ 2 * f23;
+            R * d30,           R * d31,     b32 + R ^ 2 * f32,     b33 + R ^ 2 * f33 ]
       M.det =
         (a00 * (d11 * (b22 * b33 - b23 * b32) -
                 d21 * (b12 * b33 - b13 * b32) +
-                d31 * (b12 * b23 - b13 * b22))) * R + Q3 * R ^ 3 := by
-  intro M
+                d31 * (b12 * b23 - b13 * b22))) * R +
+        C3 * R ^ 3 + C5 * R ^ 5 + C7 * R ^ 7 := by
   let C3 : ℝ :=
     -a00*b12*d21*f33 + a00*b12*d31*f23 + a00*b13*d21*f32 - a00*b13*d31*f22 +
      a00*b22*d11*f33 - a00*b23*d11*f32 - a00*b32*d11*f23 + a00*b33*d11*f22 -
@@ -188,33 +353,26 @@ lemma det_block_pencil (R : ℝ)
     c02*d11*d20*f33 + c02*d11*d30*f23 - c03*d10*d21*f32 + c03*d10*d31*f22 +
     c03*d11*d20*f32 - c03*d11*d30*f22
   let C7 : ℝ := -d10*e01*f22*f33 + d10*e01*f23*f32 + d11*e00*f22*f33 - d11*e00*f23*f32
-  refine ⟨C3 + C5 * R ^ 2 + C7 * R ^ 4, ?_⟩
+  refine ⟨C3, C5, C7, fun R => ?_⟩
+  intro M
   rw [det_fin4]
   simp only [M, C3, C5, C7, Matrix.of_apply, Matrix.cons_val', Matrix.cons_val_zero,
     Matrix.cons_val_fin_one, Matrix.cons_val_one, Matrix.cons_val]
   ring
 
-/-- **Theorem 2.1 (Exact Leading $R^3$ Expansion of $\det D\Psi_\alpha$)**:
-For ANY diagonal angle `α`, orientation `a`, radius `R`, and 3-jet `(g, hxx, hxy, hyy, t30, t21, t12, t03)`
-with `∇u(0) = (g, 0)`, the exact Jacobian determinant `det (psiJetJac α a R ...)` equals
-`(-2 g² sin² α · (P₁ sin(2a - α) + 2 P₂ cos(2a - α))) · R³ + O(R⁵)` (with identically vanishing `R⁴` term!). -/
-theorem det_DPsi_leading_R3 (α a R g hxx hxy hyy t30 t21 t12 t03 : ℝ) :
-    ∃ Q5 : ℝ,
+/-- **Theorem 2.1 (Exact Polynomial $R^3$ Expansion of $\det D\Psi_\alpha$)**:
+For ANY diagonal angle `α`, orientation `a`, and 3-jet `(g, hxx, hxy, hyy, t30, t21, t12, t03)`
+with `∇u(0) = (g, 0)`, there exist `R`-independent polynomial coefficients `C₅, C₇, C₉ ∈ ℝ`
+such that for **EVERY** radius `R ∈ ℝ`, the exact Jacobian determinant `det (psiJetJac α a R ...)` equals
+`(-2 g² sin² α · (P₁ sin(2a - α) + 2 P₂ cos(2a - α))) · R³ + C₅ R⁵ + C₇ R⁷ + C₉ R⁹`
+(uniquely pinning down the `R³` coefficient and vanishing identically at every even power of `R`). -/
+theorem det_DPsi_leading_R3 (α a g hxx hxy hyy t30 t21 t12 t03 : ℝ) :
+    ∃ C5 C7 C9 : ℝ, ∀ R : ℝ,
       (psiJetJac α a R g hxx hxy hyy t30 t21 t12 t03).det =
         (-2 * g ^ 2 * Real.sin α ^ 2 *
           (rigP1 g hxx hxy hyy t21 t03 * Real.sin (2 * a - α) +
-           2 * rigP2 g hxx hxy hyy t12 * Real.cos (2 * a - α))) * R ^ 3 + Q5 * R ^ 5 := by
-  have hmul := walsh_mul_psiJetJac α a R g hxx hxy hyy t30 t21 t12 t03
-  have hdet_eq :
-      -8 * (psiJetJac α a R g hxx hxy hyy t30 t21 t12 t03).det =
-      R ^ 2 * (walshM0 α a g hxx hxy hyy +
-               R • walshM1 α a g hxx hxy hyy t30 t21 t12 t03 +
-               (R ^ 2) • walshM2 α a t30 t21 t12 t03).det := by
-    have h1 := congrArg Matrix.det hmul
-    rw [Matrix.det_mul, Matrix.det_mul, Matrix.det_mul, det_walshRectMat,
-      Matrix.det_diagonal, Matrix.det_diagonal, Fin.prod_univ_four, Fin.prod_univ_four] at h1
-    simp only [Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val] at h1
-    linarith
+           2 * rigP2 g hxx hxy hyy t12 * Real.cos (2 * a - α))) * R ^ 3 +
+        C5 * R ^ 5 + C7 * R ^ 7 + C9 * R ^ 9 := by
   set c0 := Real.cos a; set s0 := Real.sin a
   set c1 := Real.cos (a - α); set s1 := Real.sin (a - α)
   set q0 := hxx * c0 ^ 2 + 2 * hxy * c0 * s0 + hyy * s0 ^ 2
@@ -231,27 +389,12 @@ theorem det_DPsi_leading_R3 (α a R g hxx hxy hyy t30 t21 t12 t03 : ℝ) :
               t12 * (2 * c1 ^ 2 * s1 - s1 ^ 3) + t03 * c1 * s1 ^ 2
   set s0x := t30 * (c0 ^ 2 + c1 ^ 2) + 2 * t21 * (c0 * s0 + c1 * s1) + t12 * (s0 ^ 2 + s1 ^ 2)
   set s0y := t21 * (c0 ^ 2 + c1 ^ 2) + 2 * t12 * (c0 * s0 + c1 * s1) + t03 * (s0 ^ 2 + s1 ^ 2)
-  have hmat_eq :
-      walshM0 α a g hxx hxy hyy +
-      R • walshM1 α a g hxx hxy hyy t30 t21 t12 t03 +
-      (R ^ 2) • walshM2 α a t30 t21 t12 t03 =
-      !![ 4 * g + R ^ 2 * s0x,      R ^ 2 * s0y,                  R * (2 * (q0 + q1)), R * (2 * (dq0 + dq1));
-          R * d1x,                  R * d1y,                      2 * (q0 - q1),       2 * (dq0 - dq1);
-          R * (2 * (hxx * c0 + hxy * s0)), R * (2 * (hxy * c0 + hyy * s0)), 2 * g * c0 + R ^ 2 * k0, -2 * g * s0 + R ^ 2 * dk0;
-          R * (2 * (hxx * c1 + hxy * s1)), R * (2 * (hxy * c1 + hyy * s1)), 2 * g * c1 + R ^ 2 * k1, -2 * g * s1 + R ^ 2 * dk1 ] := by
-    ext i j
-    fin_cases i <;> fin_cases j <;>
-      (simp [walshM0, walshM1, walshM2, c0, s0, c1, s1, q0, q1, dq0, dq1, d1x, d1y,
-        k0, k1, dk0, dk1, s0x, s0y];
-       try ring)
-  obtain ⟨Q3, hpen⟩ := det_block_pencil R
+  obtain ⟨Q3, Q5, Q7, hpen⟩ := det_block_pencil
     (4 * g) (2 * (q0 - q1)) (2 * (dq0 - dq1)) (2 * g * c0) (-2 * g * s0) (2 * g * c1) (-2 * g * s1)
     (2 * (q0 + q1)) (2 * (dq0 + dq1)) d1x d1y
     (2 * (hxx * c0 + hxy * s0)) (2 * (hxy * c0 + hyy * s0))
     (2 * (hxx * c1 + hxy * s1)) (2 * (hxy * c1 + hyy * s1))
     s0x s0y k0 dk0 k1 dk1
-  rw [hmat_eq] at hdet_eq
-  rw [hpen] at hdet_eq
   -- Verify the exact trigonometric simplification of the linear coefficient via `linear_combination`!
   have htrig_coeff :
       ((4 * g) *
@@ -283,8 +426,35 @@ theorem det_DPsi_leading_R3 (α a R g hxx hxy hyy t30 t21 t12 t03 : ℝ) :
          8 * ca * hxy ^ 2 * sA * sa + 4 * ca * hyy ^ 2 * sA * sa + g * sA * sa ^ 2 * t03 -
          g * sA * sa ^ 2 * t21 + g * sA * t03 - g * sA * t21 + 2 * hxx * hxy * sA * sa ^ 2 +
          2 * hxx * hxy * sA - 6 * hxy * hyy * sA * sa ^ 2 - 6 * hxy * hyy * sA)) * hca
-  refine ⟨-Q3 / 8, ?_⟩
-  rw [htrig_coeff] at hdet_eq
+  refine ⟨-Q3 / 8, -Q5 / 8, -Q7 / 8, fun R => ?_⟩
+  have hmul := walsh_mul_psiJetJac α a R g hxx hxy hyy t30 t21 t12 t03
+  have hdet_eq :
+      -8 * (psiJetJac α a R g hxx hxy hyy t30 t21 t12 t03).det =
+      R ^ 2 * (walshM0 α a g hxx hxy hyy +
+               R • walshM1 α a g hxx hxy hyy t30 t21 t12 t03 +
+               (R ^ 2) • walshM2 α a t30 t21 t12 t03).det := by
+    have h1 := congrArg Matrix.det hmul
+    rw [Matrix.det_mul, Matrix.det_mul, Matrix.det_mul, det_walshRectMat,
+      Matrix.det_diagonal, Matrix.det_diagonal, Fin.prod_univ_four, Fin.prod_univ_four] at h1
+    simp only [Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val] at h1
+    linarith
+  have hmat_eq :
+      walshM0 α a g hxx hxy hyy +
+      R • walshM1 α a g hxx hxy hyy t30 t21 t12 t03 +
+      (R ^ 2) • walshM2 α a t30 t21 t12 t03 =
+      !![ 4 * g + R ^ 2 * s0x,      R ^ 2 * s0y,                  R * (2 * (q0 + q1)), R * (2 * (dq0 + dq1));
+          R * d1x,                  R * d1y,                      2 * (q0 - q1),       2 * (dq0 - dq1);
+          R * (2 * (hxx * c0 + hxy * s0)), R * (2 * (hxy * c0 + hyy * s0)), 2 * g * c0 + R ^ 2 * k0, -2 * g * s0 + R ^ 2 * dk0;
+          R * (2 * (hxx * c1 + hxy * s1)), R * (2 * (hxy * c1 + hyy * s1)), 2 * g * c1 + R ^ 2 * k1, -2 * g * s1 + R ^ 2 * dk1 ] := by
+    ext i j
+    fin_cases i <;> fin_cases j <;>
+      (simp [walshM0, walshM1, walshM2, c0, s0, c1, s1, q0, q1, dq0, dq1, d1x, d1y,
+        k0, k1, dk0, dk1, s0x, s0y];
+       try ring)
+  rw [hmat_eq] at hdet_eq
+  have hpenR := hpen R
+  dsimp only at hpenR
+  rw [hpenR, htrig_coeff] at hdet_eq
   linarith
 
 /-! ### 2. Integrability Reduction & Universal Complex Rigidity PDE $\partial_z^2(e^{2i\theta}) = 0$ -/

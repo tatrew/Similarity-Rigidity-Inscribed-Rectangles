@@ -32,7 +32,7 @@ between exponential (equiangular) and subexponential polar spirals `Γ(θ) = g(�
 5. **Theorem 4.5 (`spiral_step1_unique_continuous_gamma`)**:
    Unconditional Step 1 of the 3-variable reduction for **EVERY** continuous strictly decreasing
    spiral `h` (ZERO differentiability, ZERO convexity!): for every `0 < R < d` (`d + R < r_max`),
-   `γ ↦ F₁(R, d, γ) = (h(r₂) - h(r₀)) - (Φ₂ - Φ₀)` is strictly increasing on `[0, π/2]`, with a
+   `γ ↦ F₂(R, d, γ) = (h(r₂) - h(r₀)) - (Φ₂ - Φ₀)` is strictly increasing on `[0, π/2]`, with a
    unique root `γ*(R, d) ∈ (0, π/2)` that depends continuously on `(R, d)`.
 6. **Theorem 4.6 (`subexponential_pigeonhole_outer_phase_growth`)**:
    Elementary telescoping pigeonhole theorem for **EVERY** continuous strictly decreasing `H`
@@ -42,10 +42,10 @@ between exponential (equiangular) and subexponential polar spirals `Γ(θ) = g(�
 7. **Theorem 4.7 (`nested_IVT_inscribed_rectangle_on_spiral`)**:
    Complete 3-variable nested-IVT existence theorem: given ANY continuous strictly decreasing
    polar spiral `g` with inverse `h` and ANY diagonal angle `α ∈ (0, π)`, whenever the outer
-   phase crosses an integer multiple `2π M_out` along a continuous `(R(t), d(t))` branch of
-   `{F₁ = 0, F_in = 2π M_in}`, rotating `rectQuadPos α 0 d* R* γ*` by `Δφ = h(r₀) - Φ₀`
-   yields an exact non-degenerate rectangle (`F_rect α Q* = 0`, circumradius `R* > 0`) with ALL
-   FOUR vertices lying strictly on the unwarped polar spiral `Γ(θ) = g(θ) e_r(θ)`!
+   phase `F₃` crosses an integer multiple `2π M_out` along a continuous `(R(t), d(t))` branch of
+   `{F₂ = 0, F₁ = 2π M_in}`, rotating `rectQuadPos α 0 d* R* γ*` by `Δφ = h(r₀) - Φ₀`
+   yields an exact non-degenerate rectangle `rectQuadPos α cx cy R* a*` (`F_rect α Q* = 0`,
+   circumradius `R* > 0`, pairwise distinct vertices) with ALL FOUR vertices lying on `Γ(θ)`!
 -/
 
 namespace RectRigidity
@@ -628,9 +628,9 @@ lemma spiralRect_angleDiff02_strictAnti
 /-- **Theorem 4.5 (Unconditional Step 1: Unique Continuous Root `γ*(R, d) ∈ (0, π/2)`)**:
 For **EVERY** continuous strictly decreasing function `h` on `(0, r_max)` (ZERO differentiability,
 ZERO convexity!) and ANY diagonal angle `α`:
-1. For every `(R, d)` with `0 < R < d` and `d + R < r_max`, `γ ↦ F₁(R, d, γ) := spiralPhaseDiff α h R d γ 2`
-   is strictly increasing on `[0, π/2]` with `F₁(R, d, 0) < 0 < F₁(R, d, π/2)`.
-2. Therefore there exists a UNIQUE root `γ*(R, d) ∈ (0, π/2)` solving `F₁(R, d, γ*(R, d)) = 0`.
+1. For every `(R, d)` with `0 < R < d` and `d + R < r_max`, `γ ↦ F₂(R, d, γ) := spiralPhaseDiff α h R d γ 2`
+   is strictly increasing on `[0, π/2]` with `F₂(R, d, 0) < 0 < F₂(R, d, π/2)`.
+2. Therefore there exists a UNIQUE root `γ*(R, d) ∈ (0, π/2)` solving `F₂(R, d, γ*(R, d)) = 0`.
 3. Moreover, `(R, d) ↦ γ*(R, d)` is jointly continuous on `{(R, d) : 0 < R < d ∧ d + R < r_max}`! -/
 theorem spiral_step1_unique_continuous_gamma
     (α r_max : ℝ) {h : ℝ → ℝ}
@@ -1076,13 +1076,15 @@ and let `α ∈ ℝ` be ANY rectangle diagonal angle.
 Suppose there is a continuous curve `t ↦ (R t, d t)` on `[a, b]` (`a ≤ b`) inside
 `{(R, d) : 0 < R < d ∧ d + R < r_max}` together with a continuous angle function `γ : [a, b] → ℝ`
 and integers `M_in, M_out : ℤ` such that:
-1. `∀ t ∈ [a, b], spiralPhaseDiff α h (R t) (d t) (γ t) 2 = 0` (Step 1: `P₂` synced with `P₀`),
-2. `∀ t ∈ [a, b], spiralPhaseDiff α h (R t) (d t) (γ t) 1 = 2 * π * M_in` (Step 2: `P₁` synced),
+1. `∀ t ∈ [a, b], spiralPhaseDiff α h (R t) (d t) (γ t) 2 = 0` (Step 1: `F₂ = 0`, `P₂` synced with `P₀`),
+2. `∀ t ∈ [a, b], spiralPhaseDiff α h (R t) (d t) (γ t) 1 = 2 * π * M_in` (Step 2: `F₁ = 2π M_in`, `P₁` synced),
 3. `spiralPhaseDiff α h (R a) (d a) (γ a) 3 ≤ 2 * π * M_out` and
-   `2 * π * M_out ≤ spiralPhaseDiff α h (R b) (d b) (γ b) 3` (Step 3: `P₃` brackets `2π M_out`).
-Then by 1D `intermediate_value_Icc`, there exists `t* ∈ [a, b]` and global rotation `Δφ ∈ ℝ` such
-that the rotated rectangle `Q* = rot2 Δφ ∘ spiralRect α (R t*) (d t*) (γ t*)` satisfies:
-- `F_rect α Q* = 0` (exact rectangle of diagonal angle `α` and circumradius `R t* > 0`), AND
+   `2 * π * M_out ≤ spiralPhaseDiff α h (R b) (d b) (γ b) 3` (Step 3: `F₃` brackets `2π M_out`).
+Then by 1D `intermediate_value_Icc`, there exist circumcenter `(cx, cy)`, strictly positive
+circumradius `R_star > 0`, and orientation `a_star` such that the exact non-degenerate rectangle
+`Q* = rectQuadPos α cx cy R_star a_star` satisfies:
+- `F_rect α Q* = 0` (exact rectangle of diagonal angle `α` and circumradius `R_star > 0`),
+- `Function.Injective Q*` whenever `α ∈ (0, π)` (all 4 vertices pairwise distinct), AND
 - `∀ k : Fin 4, ∃ θ_k ≥ θ₀, Q* k = polarSpiral g θ_k` (all 4 vertices lie on the unwarped spiral)! -/
 theorem nested_IVT_inscribed_rectangle_on_spiral
     (α r_max θ₀ : ℝ) {g h : ℝ → ℝ}
@@ -1101,9 +1103,12 @@ theorem nested_IVT_inscribed_rectangle_on_spiral
       spiralPhaseDiff α h (R t) (d t) (γ t) 1 = 2 * Real.pi * (M_in : ℝ))
     (hStep3_lo : spiralPhaseDiff α h (R a) (d a) (γ a) 3 ≤ 2 * Real.pi * (M_out : ℝ))
     (hStep3_hi : 2 * Real.pi * (M_out : ℝ) ≤ spiralPhaseDiff α h (R b) (d b) (γ b) 3) :
-    ∃ Q : Quad, ∃ R_star : ℝ, 0 < R_star ∧
-      F_rect α Q = 0 ∧
-      (∀ k : Fin 4, ∃ θ_k : ℝ, θ₀ ≤ θ_k ∧ Q k = polarSpiral g θ_k) := by
+    ∃ cx cy R_star a_star : ℝ,
+      0 < R_star ∧
+      F_rect α (rectQuadPos α cx cy R_star a_star) = 0 ∧
+      ((0 < α ∧ α < Real.pi) → Function.Injective (rectQuadPos α cx cy R_star a_star)) ∧
+      (∀ k : Fin 4, ∃ θ_k : ℝ, θ₀ ≤ θ_k ∧
+        rectQuadPos α cx cy R_star a_star k = polarSpiral g θ_k) := by
   have hrad_in : ∀ t ∈ Set.Icc a b, ∀ k : Fin 4,
       ptRad (spiralRect α (R t) (d t) (γ t) k) ∈ Set.Ioo 0 r_max := by
     intro t ht k
@@ -1182,14 +1187,22 @@ theorem nested_IVT_inscribed_rectangle_on_spiral
   -- Rotate the rectangle `P := spiralRect α (R t*) (d t*) (γ t*)` by `Δφ := h(r₀) - Φ₀`!
   set P : Quad := spiralRect α (R t_star) (d t_star) (γ t_star)
   set Δφ : ℝ := h (ptRad (P 0)) - uhpAngle (P 0)
-  refine ⟨fun k => rot2 Δφ (P k), R t_star, (hdom t_star ht_star).1,
-    F_rect_rot2 α Δφ P (F_rect_rectQuadPos α 0 (d t_star) (R t_star) (γ t_star)), ?_⟩
+  have hR_pos : 0 < R t_star := (hdom t_star ht_star).1
+  have hrot_eq :
+      (fun k => rot2 Δφ (P k)) =
+        rectQuadPos α (rot2 Δφ (0, d t_star)).1 (rot2 Δφ (0, d t_star)).2 (R t_star) (γ t_star + Δφ) :=
+    rot2_rectQuadPos Δφ α 0 (d t_star) (R t_star) (γ t_star)
+  refine ⟨(rot2 Δφ (0, d t_star)).1, (rot2 Δφ (0, d t_star)).2, R t_star, γ t_star + Δφ,
+    hR_pos, F_rect_rectQuadPos α _ _ _ _,
+    fun ⟨hα0, hαpi⟩ => rectQuadPos_injective hR_pos hα0 hαpi, ?_⟩
   intro k
   have hmem_k := hrad_in t_star ht_star k
   refine ⟨h (ptRad (P k)), hh_ge _ hmem_k, ?_⟩
-  have hy_k := spiralRect_y_pos (α := α) (γ := γ t_star) (hdom t_star ht_star).1 (hdom t_star ht_star).2.1 k
-  dsimp only
-  rw [rot2_uhp_polar hy_k Δφ]
+  have hy_k := spiralRect_y_pos (α := α) (γ := γ t_star) hR_pos (hdom t_star ht_star).2.1 k
+  have hpt_eq : rectQuadPos α (rot2 Δφ (0, d t_star)).1 (rot2 Δφ (0, d t_star)).2
+      (R t_star) (γ t_star + Δφ) k = rot2 Δφ (P k) :=
+    (congrFun hrot_eq k).symm
+  rw [hpt_eq, rot2_uhp_polar hy_k Δφ]
   unfold polarSpiral
   rw [h_gh _ hmem_k]
   have hphase : ∃ m : ℤ, h (ptRad (P k)) = uhpAngle (P k) + Δφ + (m : ℝ) * (2 * Real.pi) := by

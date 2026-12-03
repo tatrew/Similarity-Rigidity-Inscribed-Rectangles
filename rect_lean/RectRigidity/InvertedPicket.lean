@@ -228,6 +228,7 @@ theorem inverted_4D_picket_fence
     ∃ q : Vec4, ∃ j : Fin 4 → ℤ,
       0 < q 2 ∧
       F_rect α (rectQuadPos α (q 0) (q 1) (q 2) (q 3)) = 0 ∧
+      ((0 < α ∧ α < Real.pi) → Function.Injective (rectQuadPos α (q 0) (q 1) (q 2) (q 3))) ∧
       (∀ k : Fin 4, u (rectQuadPos α (q 0) (q 1) (q 2) (q 3) k) = (j k : ℝ) / (M : ℝ)) := by
   set ρ₀ : ℝ := r₀ / (2 * C₀)
   have hρ_cond : 1 ≤ 2 * (M : ℝ) * ρ₀ := by
@@ -245,15 +246,17 @@ theorem inverted_4D_picket_fence
   obtain ⟨x, hx_norm, hx_sol, _⟩ := banach_surjective_open_cube
     (evalFoliationOnRect α u) q₀ L (le_of_lt hC₀_pos) hr₀_nn hlam_nn hC₀ hLip h_contr
     (fun k => (j k : ℝ) / (M : ℝ)) hy_bound
-  refine ⟨q₀ + x, j, ?_, F_rect_rectQuadPos α _ _ _ _, ?_⟩
-  · have hx2 : |x 2| ≤ r₀ := by
+  have hq2_pos : 0 < (q₀ + x) 2 := by
+    have hx2 : |x 2| ≤ r₀ := by
       have := (norm_le_pi_norm x 2).trans (hx_norm.trans hy_bound)
       simpa [Real.norm_eq_abs] using this
     have hx2_lo := (abs_le.1 hx2).1
     simp only [Pi.add_apply]
     linarith
-  · intro k
-    exact congrFun hx_sol k
+  refine ⟨q₀ + x, j, hq2_pos, F_rect_rectQuadPos α _ _ _ _,
+    fun ⟨hα0, hαpi⟩ => rectQuadPos_injective hq2_pos hα0 hαpi, ?_⟩
+  intro k
+  exact congrFun hx_sol k
 
 /-- **Theorem 3.4 (Quantitative Non-Smooth Stability of the Inverted 4D Picket-Fence)**:
 Under any possibly nowhere-differentiable Lipschitz perturbation `ũ = u + δu` whose evaluation
@@ -280,6 +283,7 @@ theorem inverted_4D_picket_fence_perturbed
     ∃ q : Vec4, ∃ j : Fin 4 → ℤ,
       0 < q 2 ∧
       F_rect α (rectQuadPos α (q 0) (q 1) (q 2) (q 3)) = 0 ∧
+      ((0 < α ∧ α < Real.pi) → Function.Injective (rectQuadPos α (q 0) (q 1) (q 2) (q 3))) ∧
       (∀ k : Fin 4, u_tilde (rectQuadPos α (q 0) (q 1) (q 2) (q 3) k) = (j k : ℝ) / (M : ℝ)) := by
   have hMpos : (0 : ℝ) < (M : ℝ) := Nat.cast_pos.2 hM
   -- Combined Lipschitz bound for `evalFoliationOnRect α u_tilde` relative to `L`:
@@ -321,14 +325,16 @@ theorem inverted_4D_picket_fence_perturbed
   obtain ⟨x, hx_norm, hx_sol, _⟩ := banach_surjective_open_cube
     (evalFoliationOnRect α u_tilde) q₀ L (le_of_lt hC₀_pos) hr₀_nn (add_nonneg hlam_nn hlamδ_nn)
     hC₀ hLip_tilde h_contr (fun k => (j k : ℝ) / (M : ℝ)) hy_tilde
-  refine ⟨q₀ + x, j, ?_, F_rect_rectQuadPos α _ _ _ _, ?_⟩
-  · have hx2 : |x 2| ≤ r₀ := by
+  have hq2_pos : 0 < (q₀ + x) 2 := by
+    have hx2 : |x 2| ≤ r₀ := by
       have := (norm_le_pi_norm x 2).trans (hx_norm.trans hy_tilde)
       simpa [Real.norm_eq_abs] using this
     have hx2_lo := (abs_le.1 hx2).1
     simp only [Pi.add_apply]
     linarith
-  · intro k
-    exact congrFun hx_sol k
+  refine ⟨q₀ + x, j, hq2_pos, F_rect_rectQuadPos α _ _ _ _,
+    fun ⟨hα0, hαpi⟩ => rectQuadPos_injective hq2_pos hα0 hαpi, ?_⟩
+  intro k
+  exact congrFun hx_sol k
 
 end RectRigidity

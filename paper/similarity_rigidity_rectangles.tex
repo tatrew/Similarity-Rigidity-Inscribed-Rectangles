@@ -46,32 +46,21 @@ and Inscribed Rectangles on Non-Smooth Spirals}
 \date{December 3, 2026}
 
 \subjclass[2020]{Primary 51M04, 54F50; Secondary 28A75, 35F20, 30G20, 68V20}
-\keywords{Inscribed square problem, inscribed rectangles, Toeplitz conjecture, similarity rigidity, Wirtinger PDE, inverted picket-fence, polar spirals, Lebesgue density, Lean 4}
+\keywords{Inscribed rectangle problem, Toeplitz conjecture, similarity rigidity, Wirtinger PDE, polar spirals, Lean 4}
 
 \begin{document}
 
 \begin{abstract}
-We study the inscribed rectangle problem of arbitrary aspect ratio $\tan(\alpha/2) \in (0,\infty)$ ($\alpha \in (0,\pi)$) through four interlocking mechanisms: an exact 4D torus-intersection Jacobian, a universal complex rigidity PDE for planar foliations, an inverted 4D picket-fence lattice-hit principle, and a sharp dichotomy on unwarped polar spirals.
-
-First, for the linear rectangle operator $F_\alpha$ on $(\R^2)^4$, we derive an exact trigonometric formula for its $4\times 4$ Jacobian determinant $\det L_\alpha$ and prove a unified similarity obstruction: every 1-parameter similarity generator (homothety, rotation, or equiangular spiral) places $(1,1,1,1) \in \ker L_\alpha$. Second, inverting the problem by evaluating a $C^3$ planar foliation $u$ along the 4-manifold $\Qspace_\alpha$ of rectangles via $\Psi_\alpha(c,R,a) = (u(P_0),u(P_1),u(P_2),u(P_3))$, a Walsh--Hadamard reduction isolates the exact leading expansion
-\[
-\det D\Psi_\alpha(c,R,a)
-= -4 R^3 \sin^2\alpha \, |\nabla u(c)|^4 \,
-  \RePart\!\Big(e^{i(2a - \alpha - 2\theta(c))}\, \partial_z^2(e^{2i\theta})\big|_{z=c}\Big)
-  + o(R^3),
-\]
-where $\theta = \arg\nabla u$ (and the remainder improves to $O(R^5)$ for $u \in C^5$ or its 3-jet, as antipodal parity eliminates all even powers of $R$). Via holomorphic polarization, we completely classify all solutions to $\partial_z^2(e^{2i\theta}) = 0$: they consist of precisely the four families of 1-parameter similarity-group orbits (parallel lines, concentric circles, radial rays, and equiangular logarithmic spirals $r = C e^{-c\phi}$). Outside these four families, $\Psi_\alpha(\Qspace_\alpha)$ contains an open 4-cube and therefore hits the discrete lattice $(\frac{1}{M}\Z)^4$ for all sufficiently large $M$, with quantitative stability under nowhere-differentiable Lipschitz and continuous perturbations.
-
-Third, we establish a sharp dichotomy on unwarped polar spirals $\Gamma(\theta) = g(\theta)e^{i\theta}$ with zero external diffeomorphism warping: exponential spirals $r(\theta) = e^{-c\theta}$ admit zero inscribed rectangles of any aspect ratio for every $c \ge 1$ and (for fixed $\alpha$) zero inscribed rectangles for all $c > 0$ outside a countable set, despite arbitrarily tight multi-turn winding; conversely, every continuous strictly decreasing subexponential spiral ($\lim_{\theta\to\infty} g(\theta+2\pi)/g(\theta) = 1$, including $r = \theta^{-\beta}$ and $r = (\ln(\theta+3))^{-1}$ breaking Asano--Ike's Legendrian-lift threshold $\int g^2\,d\theta = \infty$) admits infinitely many inscribed squares (and, under regular slope, rectangles of every aspect ratio). Finally, we complete the global dichotomy for planar Jordan curves via Lebesgue density for positive-area (Osgood) curves and quadratic Green winding-number blowup for measure-zero curves escaping Legendrian-lift criteria. Every core algebraic, analytic, measure-theoretic, and topological step (29 theorems across 3,110 lines) is machine-verified in Lean~4 (\texttt{v4.37.0-rc1}) with zero \texttt{sorry} and strictly standard axioms.
+We investigate the inscribed rectangle problem of arbitrary aspect ratio $\tan(\alpha/2) \in (0,\infty)$ ($\alpha \in (0,\pi)$) via four interlocking mechanisms: an exact 4D torus-intersection Jacobian, a universal complex rigidity partial differential equation (PDE) for planar foliations, an inverted 4D picket-fence lattice-hit principle, and a sharp dichotomy on unwarped polar spirals. First, we derive an exact trigonometric formula for the $4\times 4$ rectangle Jacobian determinant $\det L_\alpha$ and prove that every 1-parameter similarity generator (homothety, rotation, or equiangular spiral) places $(1,1,1,1) \in \ker L_\alpha$. Second, evaluating a $C^3$ planar foliation $u$ along the 4-manifold of rectangles via $\Psi_\alpha(c,R,a) = (u(P_k))_{k=0}^3$, a Walsh--Hadamard reduction yields $\det D\Psi_\alpha(c,R,a) = -4 R^3 \sin^2\alpha \, |\nabla u(c)|^4 \RePart(e^{i(2a - \alpha - 2\theta(c))}\, \partial_z^2(e^{2i\theta})|_{z=c}) + o(R^3)$, where $\theta = \arg\nabla u$. Holomorphic polarization classifies all solutions of $\partial_z^2(e^{2i\theta}) = 0$ as precisely the four similarity-orbit families (parallel lines, concentric circles, radial rays, and equiangular spirals). Outside these families, $\Psi_\alpha$ covers an open 4-cube and hits $(\frac{1}{M}\Z)^4$ for all large $M$, with quantitative Lipschitz and $C^0$ stability. Third, we prove a sharp polar spiral dichotomy: exponential spirals $r(\theta)=e^{-c\theta}$ admit zero inscribed rectangles for every $c \ge 1$ and (for fixed $\alpha$) outside a countable set of $c > 0$, whereas every continuous strictly decreasing subexponential spiral admits infinitely many inscribed squares. Finally, Lebesgue density and quadratic Green winding blowup complete a global dichotomy for planar Jordan curves. Thirty-two core algebraic, analytic, measure-theoretic, and topological results are machine-verified in Lean~4.
 \end{abstract}
 
 \maketitle
 
 \section{Introduction}\label{sec:intro}
 
-Toeplitz's 1911 inscribed square conjecture~\cite{Toeplitz1911} asks whether every planar Jordan curve $\gamma \subset \R^2$ contains the four vertices of a non-degenerate square, and its rectangle generalization asks the same for every prescribed aspect ratio $\tan(\alpha/2) \in (0,\infty)$ (diagonal angle $\alpha \in (0,\pi)$). While existence is known for smooth and piecewise-smooth curves~\cite{Emch1916,Schnirelmann1944,Stromquist1989}, curves of small total oscillation or Lipschitz regularity~\cite{Tao2017}, and---via symplectic embeddings of the M\"obius strip and Lagrangian tori---for all smooth Jordan curves of arbitrary aspect ratio~\cite{Hugelmeyer2018,GreeneLobb2021,GreeneLobb2023}, the problem remains open for general continuous Jordan curves.
+Toeplitz's 1911 inscribed square conjecture~\cite{Toeplitz1911} asks whether every planar Jordan curve $\gamma \subset \R^2$ contains the four vertices of a non-degenerate square, and its rectangle generalization asks the same for every prescribed aspect ratio $\tan(\alpha/2) \in (0,\infty)$ (diagonal angle $\alpha \in (0,\pi)$). While existence is known for smooth and piecewise-smooth curves~\cite{Emch1916,Schnirelmann1944,Stromquist1989}, curves of small total oscillation or Lipschitz regularity~\cite{Tao2017}, and---via symplectic embeddings of the M\"obius strip and Lagrangian tori---for all smooth Jordan curves of arbitrary aspect ratio~\cite{Hugelmeyer2021,GreeneLobb2021,GreeneLobb2023}, the problem remains open for general continuous Jordan curves.
 
-Recent progress has exposed a striking tension between \emph{symplectic/sheaf-theoretic} methods and \emph{geometric/analytic} ones. On the symplectic side, Asano and Ike~\cite{AsanoIke2024} proved that if a Jordan curve $\gamma$ admits smooth approximations whose Legendrian lifts remain uniformly controlled (a condition that fails precisely when the symplectic action $\frac{1}{2}\oint (x\,dy - y\,dx)$ concentrates across tiny spatial neighborhoods), then $\gamma$ contains inscribed rectangles of every aspect ratio. On the analytic side, our companion work~\cite{Salikhzyanov2026Picket} introduced a 4D transverse picket-fence contraction scheme showing that multi-turn rough curves warped by an explicit non-similar diffeomorphism $\Phi$ contain exact inscribed squares. That method, however, left open two fundamental questions:
+Recent progress has exposed a striking tension between \emph{symplectic/sheaf-theoretic} methods and \emph{geometric/analytic} ones. On the symplectic side, Asano and Ike~\cite{AsanoIke2024,AsanoIke2026} proved that if a Jordan curve $\gamma$ admits continuous Legendrian lifts (equivalently, smooth approximations whose Liouville primitives remain uniformly equicontinuous, a condition that fails precisely when the symplectic action $\frac{1}{2}\oint (x\,dy - y\,dx)$ concentrates across tiny spatial neighborhoods), then $\gamma$ contains inscribed rectangles of every aspect ratio. On the analytic side, our companion work~\cite{Salikhzyanov2026Picket} introduced a 4D transverse picket-fence contraction scheme showing that multi-turn rough curves warped by an explicit non-similar diffeomorphism $\Phi$ contain exact inscribed squares. That method, however, left open two fundamental questions:
 \begin{enumerate}
 \item \emph{What is the exact geometric obstruction to 4D transversality for planar foliations?} In particular, why did homothety, rotation, and logarithmic spirals all cause the 4D Jacobian to collapse, and are there any other degenerate foliations?
 \item \emph{Can the external warping $\Phi$ be eliminated completely on unwarped polar spirals $r = g(\theta)$}, and where is the sharp boundary between non-existence and existence on spirals that violate Asano--Ike's Legendrian-lift criterion ($\int g^2\,d\theta = \infty$)?
@@ -135,7 +124,7 @@ In particular, for any polar spiral foliation $u(r,\phi) = h(r) - \phi$ with $q(
 \begin{theorem}[Inverted 4D Picket-Fence and Non-Smooth Stability; Theorems~\ref{thm:inverted-picket},~\ref{thm:inverted-perturbed}, and~\ref{thm:inverted-C0}]\label{thm:main-C}
 Let $u \in C^3(\Omega)$ be any foliation outside the four similarity-orbit families of Theorem~\ref{thm:main-B}, and let $\alpha \in (0,\pi)$. Then there exist $q_0 \in \Qspace_\alpha$ and $\rho_0 > 0$ such that $\Psi_\alpha$ maps a closed neighborhood $\overline{B}(q_0,r_0)$ diffeomorphically onto a neighborhood containing the closed $\ell^\infty$ 4-cube $\overline{B}_\infty(\Psi_\alpha(q_0), \rho_0)$. Consequently:
 \begin{enumerate}
-\item For every integer frequency $M \ge 1/(2\rho_0)$, the discrete level-set picket fence $\mathcal{F}_M := u^{-1}(\frac{1}{M}\Z)$ contains a non-degenerate inscribed rectangle of diagonal angle $\alpha$. When $u(r,\phi) = h(r) - \phi \pmod{2\pi}$ is a multi-valued spiral phase, $\mathcal{F}_M$ is a single continuous spiral curve.
+\item For every integer frequency $M \ge 1/(2\rho_0)$, the discrete level-set picket fence $\mathcal{F}_M := u^{-1}(\frac{1}{M}\Z)$ contains a non-degenerate inscribed rectangle of diagonal angle $\alpha$. When $u(r,\phi) = \frac{1}{2\pi}(h(r) - \phi)$ is a local spiral phase, $\mathcal{F}_M$ forms an $M$-armed family of congruent intertwined spirals rotated by multiples of $2\pi/M$ (reducing to a single spiral curve when $M = 1$).
 \item The existence persists quantitatively under arbitrary (possibly nowhere-differentiable) Lipschitz perturbations $\tilde u = u + \delta u$ via Banach contraction, and under arbitrary continuous $C^0$ perturbations $\|\tilde u - u\|_\infty < \rho_0/4$ via Brouwer degree.
 \end{enumerate}
 \end{theorem}
@@ -169,7 +158,7 @@ Let $\gamma \subset \R^2$ be a planar Jordan curve.
 
 \subsection{Machine-Checked Formalization in Lean~4}
 
-Every core algebraic identity, complex classification step, Banach contraction argument, exponential non-existence proof, subexponential equivalence, telescoping pigeonhole theorem, nested-IVT construction, Lebesgue density theorem, and Green--Chebyshev winding-number blowup estimate has been formalized in Lean~4 (\texttt{v4.37.0-rc1}) + Mathlib4 with both \texttt{autoImplicit} and \texttt{relaxedAutoImplicit} disabled, spanning 3,110 lines across five modules with zero \texttt{sorry}, zero custom axioms, and all 29 audited theorems depending strictly on \texttt{[propext, Classical.choice, Quot.sound]}. Section~\ref{sec:lean} provides a 1-to-1 dictionary between the theorems in this manuscript and their Lean~4 identifiers.
+Every core algebraic identity, certified 3-jet Jacobian derivative, polarized classification theorem, Banach contraction argument, exponential non-existence proof, subexponential equivalence, telescoping pigeonhole theorem, nested-IVT construction, Lebesgue density theorem, and Green--Chebyshev winding-number blowup estimate has been formalized in Lean~4 (\texttt{v4.37.0-rc1}) using Mathlib4. The library disables implicit binders ({\small\texttt{autoImplicit}} and {\small\texttt{relaxedAutoImplicit}} set to \texttt{false}), spans five modules with zero \texttt{sorry} and zero custom axioms, and audits all 32 main theorems strictly on \texttt{propext}, \texttt{Classical.choice}, and \texttt{Quot.sound}. Section~\ref{sec:lean} records the exact 1-to-1 dictionary and scope boundary between the paper and the Lean~4 development.
 
 \section{The 4D Rectangle Operator and Unified Similarity Obstruction}\label{sec:rect-basic}
 
@@ -272,7 +261,7 @@ For the 3-jet polynomial $u_{\mathrm{jet}}(x,y)$ above and any $\alpha, a, R \in
 where all even powers of $R$ (in particular $R^4$) vanish identically.
 \end{theorem}
 \begin{proof}
-Left-multiply $J := D\Psi_\alpha(0,0,R,a)$ by the Walsh--Hadamard matrix
+Left-multiply the Jacobian $J := D\Psi_\alpha(0,0,R,a)$ of $u_{\mathrm{jet}} \circ Q_\alpha$ (\leanid{RectRigidity.psiJetJac_hasDerivAt}) by the Walsh--Hadamard matrix
 \[
 W := \begin{pmatrix}
 1 & 1 & 1 & 1 \\
@@ -849,7 +838,7 @@ Hence $B' \setminus \bigcup_{k=0}^3 \mathrm{Bad}_k \subset \mathcal{C}_E(\alpha,
 
 \subsection{Measure-Zero Curves Escaping Legendrian-Lift Criteria}
 
-For a measure-zero Jordan curve $\gamma \subset \R^2$, Asano and Ike~\cite{AsanoIke2024} proved that inscribed rectangles of every aspect ratio exist whenever smooth $C^0$-approximations $c_n \to \gamma$ admit uniformly equicontinuous primitives of the Liouville 1-form $\lambda = \frac{1}{2}(x\,dy - y\,dx)$ (equivalently, no concentration of symplectic action on shrinking arcs). We formalize the exact quantitative consequence of violating that criterion.
+For a measure-zero Jordan curve $\gamma \subset \R^2$, Asano and Ike~\cite{AsanoIke2024,AsanoIke2026} proved that inscribed rectangles of every aspect ratio exist whenever smooth $C^0$-approximations $c_n \to \gamma$ admit uniformly equicontinuous primitives of the Liouville 1-form $\lambda = \frac{1}{2}(x\,dy - y\,dx)$ (equivalently, no concentration of symplectic action on shrinking arcs). We formalize the exact quantitative consequence of violating that criterion.
 
 \begin{theorem}[Liouville Shift, Closing-Chord Bound, and Quadratic Winding Blowup]\label{thm:winding-blowup}\leavevmode
 \begin{enumerate}
@@ -870,12 +859,20 @@ Part~(1) is a direct differentiation (\leanid{RectRigidity.liouville_shift_exact
 \end{proof}
 
 \begin{remark}[What remains open for Toeplitz's conjecture]
-Combining Theorems~\ref{thm:pos-area}, \ref{thm:winding-blowup}, and Asano--Ike~\cite{AsanoIke2024}, any hypothetical counterexample $\gamma$ to the inscribed rectangle conjecture must satisfy $\Area(\gamma) = 0$ and must exhibit quadratic winding-number blowup $\sup_{B_{\varepsilon_k}(p_*)} |W(\tilde c_k, z)| \gtrsim \varepsilon_k^{-2}$ around some accumulation point $p_* \in \gamma$ along every smooth $C^0$-approximation $c_n \to \gamma$. Theorem~\ref{thm:main-D} closes the prototypical polar class of such curves (all subexponential spirals, including $r = \theta^{-\beta}$ and $r = (\ln(\theta+3))^{-1}$ with $\int g^2\,d\theta = \infty$), while showing that the borderline exponential spirals $r = e^{-c\theta}$ genuinely avoid inscribed rectangles---explaining why non-polar, wildly oscillating multi-scale spirals with infinite winding blowup remain the true geometric frontier of Toeplitz's problem.
+Combining Theorems~\ref{thm:pos-area}, \ref{thm:winding-blowup}, and Asano--Ike~\cite{AsanoIke2024,AsanoIke2026}, any hypothetical counterexample $\gamma$ to the inscribed rectangle conjecture must satisfy $\Area(\gamma) = 0$ and must exhibit quadratic winding-number blowup $\sup_{B_{\varepsilon_k}(p_*)} |W(\tilde c_k, z)| \gtrsim \varepsilon_k^{-2}$ around some accumulation point $p_* \in \gamma$ along every smooth $C^0$-approximation $c_n \to \gamma$. Theorem~\ref{thm:main-D} closes the prototypical polar class of such curves (all subexponential spirals, including $r = \theta^{-\beta}$ and $r = (\ln(\theta+3))^{-1}$ with $\int g^2\,d\theta = \infty$), while showing that the borderline exponential spirals $r = e^{-c\theta}$ genuinely avoid inscribed rectangles---explaining why non-polar, wildly oscillating multi-scale spirals with infinite winding blowup remain the true geometric frontier of Toeplitz's problem.
 \end{remark}
 
 \section{Machine-Checked Verification in Lean~4}\label{sec:lean}
 
-The 29 core algebraic, analytic, measure-theoretic, and 1-dimensional topological theorems listed in Table~\ref{tab:lean-map} have been formally verified in Lean~4 (\texttt{v4.37.0-rc1}) using Mathlib4, organized into five self-contained modules inside \texttt{rect\_lean/RectRigidity/} totaling 3,110 lines of Lean code. Compilation runs with \texttt{autoImplicit = false} and \texttt{relaxedAutoImplicit = false}; static checks confirm zero occurrences of \texttt{sorry}, \texttt{axiom}, \texttt{admit}, \texttt{native\_decide}, or \texttt{unsafe}, and \texttt{AuditAxioms.lean} verifies via \texttt{\#print axioms} that all 29 audited theorems depend strictly on the three standard axioms \texttt{[propext, Classical.choice, Quot.sound]}. Three higher-dimensional topological and complex-analytic corollaries---Theorem~\ref{thm:inverted-C0} (4D Brouwer degree), Theorem~\ref{thm:exp-countable}(2) (harmonic maximum principle and real-analytic zero-locus countability), and Theorem~\ref{thm:subexp-squares}(1) (2D Brouwer plane-crossing lemma)---are proved analytically on paper on top of those Lean-verified foundations. Table~\ref{tab:lean-map} records the exact 1-to-1 correspondence between the paper and the formalization; the complete Lean~4 development and LaTeX source are publicly available at {\small\url{https://github.com/tatrew/Similarity-Rigidity-Inscribed-Rectangles}}.
+The 32 core algebraic, analytic, measure-theoretic, and 1-dimensional topological results listed in Table~\ref{tab:lean-map} have been formally verified in Lean~4 (\texttt{v4.37.0-rc1}) using Mathlib4, organized into five library modules inside \texttt{rect\_lean/RectRigidity/} totaling 3,353 lines (3,409 lines including the root import and axiom-audit driver). Compilation runs with \texttt{autoImplicit = false} and \texttt{relaxedAutoImplicit = false}; static checks confirm zero occurrences of \texttt{sorry}, \texttt{axiom}, \texttt{admit}, \texttt{native\_decide}, or \texttt{unsafe}, and \texttt{AuditAxioms.lean} verifies via \texttt{\#print axioms} that all 32 audited declarations depend strictly on \texttt{propext}, \texttt{Classical.choice}, and \texttt{Quot.sound}.
+
+To document the formalization boundary with complete precision:
+\begin{itemize}
+\item \emph{End-to-end verified results:} All statements in \texttt{RectBasic.lean}, \texttt{InvertedPicket.lean} (including vertex distinctness for $\alpha \in (0,\pi)$), \texttt{SpiralTheorem.lean} (including Theorems~\ref{thm:exp-no-rect}, \ref{thm:exp-countable}(1), \ref{thm:subexp-equiv}, \ref{thm:step1-gamma}, \ref{thm:pigeonhole}, and the Step~3 nested-IVT construction Theorem~\ref{thm:nested-ivt}(2) with explicit circumradius $R^* > 0$ and distinct vertices), \texttt{GlobalDichotomy.lean} (Theorem~\ref{thm:pos-area} via Mathlib's Lebesgue density theorem, the \texttt{HasDerivAt} identity in Theorem~\ref{thm:winding-blowup}(1), and the Bochner-integral bound in Theorem~\ref{thm:winding-blowup}(3)), plus the certified partial-derivative bridge \leanid{psiJetJac_hasDerivAt} and full odd-polynomial $R$-expansion \leanid{det_DPsi_leading_R3} of Theorem~\ref{thm:R3-expansion} are machine-checked end to end.
+\item \emph{Algebraic cores of differential steps:} In \texttt{RigidityPDE.lean}, Lean verifies the exact jet-elimination identity (\leanid{rigidity_integrability_complex_pde}), the complete algebraic classification of the polarized equation (\leanid{rigidity_classification_polarized}), the ellipse 3-jet evaluation (\leanid{ellipse_nondegenerate_R3}), and the pointwise vanishing equivalence of the polar spiral rational invariant (\leanid{polar_spiral_rigidity_iff_exponential}), while the $C^3$ Taylor remainder $o(R^3)$, Schwarz integrability derivation, $\C^2$ identity-theorem polarization, and polar Wirtinger differentiation are proved analytically in Section~\ref{sec:rigidity-pde}. Likewise, the shoelace bound in Theorem~\ref{thm:winding-blowup}(2) and Green's identity linking $\oint\lambda$ to $\iint_D W\,dz$ are treated analytically on paper.
+\item \emph{Paper-only corollaries:} Theorem~\ref{thm:inverted-C0} (4D Brouwer degree), Theorem~\ref{thm:exp-countable}(2) (harmonic maximum principle and real-analytic zero-locus countability), and Theorem~\ref{thm:subexp-squares}(1) (2D Brouwer plane-crossing lemma, along with the $C^1$ monotone-slope Step~2 branch of Theorem~\ref{thm:nested-ivt}(2)) are proved analytically on top of the Lean-verified foundations.
+\end{itemize}
+Table~\ref{tab:lean-map} records the exact 1-to-1 correspondence between manuscript results and audited Lean~4 declarations.
 
 \begin{table}[!htbp]
 \centering
@@ -886,16 +883,16 @@ The 29 core algebraic, analytic, measure-theoretic, and 1-dimensional topologica
 \toprule
 \textbf{Paper Result} & \textbf{Lean~4 Module} & \textbf{Verified Declaration(s)} \\
 \midrule
-Lemma~\ref{lem:para} & \texttt{RectBasic.lean} & \leanid{F_rect_rectQuadPos}, \leanid{rect_parallelogram_identity}, \leanid{norm_F_rect_le} \\
+Lemma~\ref{lem:para} \& \eqref{eq:rectQuadPos} & \texttt{RectBasic.lean} & \leanid{F_rect_rectQuadPos}, \leanid{rectQuadPos_injective}, \leanid{rect_parallelogram_identity}, \leanid{norm_F_rect_le} \\
 Theorem~\ref{thm:det-trig} & \texttt{RectBasic.lean} & \leanid{det_rectMat_trig} \\
 Theorem~\ref{thm:sim-obs} & \texttt{RectBasic.lean} & \leanid{det_rectMat_similarity_obstruction} \\
 4D Rect.\ Contraction & \texttt{RectBasic.lean} & \leanid{lemma_4D_rect_contraction} \\
 \midrule
-Theorem~\ref{thm:R3-expansion} & \texttt{RigidityPDE.lean} & \leanid{det_walshRectMat}, \leanid{det_DPsi_leading_R3} \\
-Theorem~\ref{thm:complex-pde} & \texttt{RigidityPDE.lean} & \leanid{rigidity_integrability_complex_pde} \\
-Theorem~\ref{thm:classification} & \texttt{RigidityPDE.lean} & \leanid{rigidity_classification_polarized} \\
+Theorem~\ref{thm:R3-expansion} & \texttt{RigidityPDE.lean} & \leanid{det_walshRectMat}, \leanid{psiJetJac_hasDerivAt}, \leanid{det_DPsi_leading_R3} \\
+Theorem~\ref{thm:complex-pde} (alg.\ core) & \texttt{RigidityPDE.lean} & \leanid{rigidity_integrability_complex_pde} \\
+Theorem~\ref{thm:classification} (alg.\ core) & \texttt{RigidityPDE.lean} & \leanid{rigidity_classification_polarized} \\
 Proposition~\ref{prop:ellipses} & \texttt{RigidityPDE.lean} & \leanid{ellipse_nondegenerate_R3}, \leanid{ellipse_nondegenerate_square_R3} \\
-Theorem~\ref{thm:polar-collapse} & \texttt{RigidityPDE.lean} & \leanid{polar_spiral_rigidity_iff_exponential} \\
+Theorem~\ref{thm:polar-collapse} (alg.\ core) & \texttt{RigidityPDE.lean} & \leanid{polar_spiral_rigidity_iff_exponential} \\
 \midrule
 Theorem~\ref{thm:banach-cube} & \texttt{InvertedPicket.lean} & \leanid{banach_surjective_open_cube}, \leanid{banach_local_inverse_lip} \\
 Lemma~\ref{lem:lattice-hit} & \texttt{InvertedPicket.lean} & \leanid{lattice_hit_in_closed_cube} \\
@@ -913,51 +910,65 @@ Theorem~\ref{thm:pos-area} & \texttt{GlobalDichotomy.lean} & \leanid{positive_de
 Theorem~\ref{thm:winding-blowup} & \texttt{GlobalDichotomy.lean} & \leanid{liouville_shift_exact}, \leanid{closing_chord_action_bound}, \leanid{winding_sup_blowup_lower_bound} \\
 \bottomrule
 \end{tabular}
-\caption{Complete 1-to-1 correspondence between theorems in this manuscript and machine-checked Lean~4 declarations in \texttt{rect\_lean/RectRigidity/} (29/29 audited theorems on \texttt{[propext, Classical.choice, Quot.sound]}).}
+\caption{Complete 1-to-1 correspondence between manuscript results and machine-checked Lean~4 declarations in \texttt{rect\_lean/RectRigidity/} (32/32 audited theorems in \texttt{AuditAxioms.lean} on \texttt{[propext, Classical.choice, Quot.sound]}).}
 \label{tab:lean-map}
 \end{table}
 
 \FloatBarrier
-\subsection*{Declaration of AI Assistance}
-In accordance with scholarly transparency standards, the author acknowledges the use of AI coding and symbolic-computation assistants during algebraic exploration (SymPy verification of the Walsh--Hadamard $R^3$ determinant expansion and numerical rectangle witnesses), Lean~4 tactic engineering, and LaTeX manuscript preparation. All mathematical statements, proofs, and formalized Lean~4 theorems have been independently verified by the author and machine-checked by the Lean~4 kernel (\texttt{v4.37.0-rc1}).
+\section*{Statements and Declarations}
 
-\enlargethispage{12pt}
+\noindent\textbf{Competing Interests.} The author has no relevant financial or non-financial interests to disclose.
+
+\smallskip
+\noindent\textbf{Funding.} No funding was received for conducting this study.
+
+\smallskip
+\noindent\textbf{Data and Code Availability.} All Lean~4 formalization source files, axiom-audit scripts, and LaTeX sources supporting the results of this article are publicly available under the MIT License at {\small\url{https://github.com/tatrew/Similarity-Rigidity-Inscribed-Rectangles}}.
+
+\smallskip
+\noindent\textbf{Use of AI Assistance.} In accordance with scholarly transparency standards, the author acknowledges the use of AI coding and symbolic-computation assistants during algebraic exploration (SymPy verification of the Walsh--Hadamard $R^3$ determinant expansion and numerical rectangle witnesses), Lean~4 tactic engineering, and LaTeX manuscript preparation. All mathematical statements, proofs, and formalized Lean~4 theorems have been independently verified by the author and machine-checked by the Lean~4 kernel (\texttt{v4.37.0-rc1}).
+
 \begin{thebibliography}{99}
 
 \bibitem{AsanoIke2024}
 T.~Asano and Y.~Ike,
-\emph{Legendrian lifts of planar curves and the inscribed rectangle problem},
-preprint, arXiv:2405.11801 (2024).
+\emph{The rectifiable rectangular peg problem},
+preprint, arXiv:2412.21057 (2024). \url{https://doi.org/10.48550/arXiv.2412.21057}
+
+\bibitem{AsanoIke2026}
+T.~Asano and Y.~Ike,
+\emph{Liouville regular Jordan curves},
+preprint, arXiv:2609.11598 (2026). \url{https://doi.org/10.48550/arXiv.2609.11598}
 
 \bibitem{Emch1916}
 A.~Emch,
 \emph{On some properties of the medians of closed continuous curves formed by analytic arcs},
-Amer.\ J.\ Math.\ \textbf{38} (1916), 6--18.
+Amer.\ J.\ Math.\ \textbf{38} (1916), no.~1, 6--18. \url{https://doi.org/10.2307/2370541}
 
 \bibitem{GreeneLobb2021}
 J.~E.~Greene and A.~Lobb,
 \emph{The rectangular peg problem},
-Ann.\ of Math.\ (2) \textbf{194} (2021), no.~2, 509--517.
+Ann.\ of Math.\ (2) \textbf{194} (2021), no.~2, 509--517. \url{https://doi.org/10.4007/annals.2021.194.2.4}
 
 \bibitem{GreeneLobb2023}
 J.~E.~Greene and A.~Lobb,
 \emph{Cyclic quadrilaterals and smooth Jordan curves},
-Invent.\ Math.\ \textbf{234} (2023), 931--936.
+Invent.\ Math.\ \textbf{234} (2023), no.~3, 931--935. \url{https://doi.org/10.1007/s00222-023-01212-6}
 
-\bibitem{Hugelmeyer2018}
+\bibitem{Hugelmeyer2021}
 C.~Hugelmeyer,
-\emph{Every smooth Jordan curve has an inscribed rectangle with aspect ratio equal to $\sqrt{3}$},
-preprint, arXiv:1803.07417 (2018).
+\emph{Inscribed rectangles in a smooth Jordan curve attain at least one third of all aspect ratios},
+Ann.\ of Math.\ (2) \textbf{194} (2021), no.~2, 497--508. \url{https://doi.org/10.4007/annals.2021.194.2.3}
 
 \bibitem{Osgood1903}
 W.~F.~Osgood,
 \emph{A Jordan curve of positive area},
-Trans.\ Amer.\ Math.\ Soc.\ \textbf{4} (1903), 107--112.
+Trans.\ Amer.\ Math.\ Soc.\ \textbf{4} (1903), 107--112. \url{https://doi.org/10.1090/S0002-9947-1903-1500628-5}
 
 \bibitem{Salikhzyanov2026Picket}
 E.~Salikhzyanov,
-\emph{Transverse 4D picket-fence contraction for inscribed squares on rough curves},
-submitted (2026).
+\emph{Inscribed squares via transverse picket-fence contractions: lacunary polar Weierstrass curves and warped logarithmic spirals},
+preprint, submitted (2026).
 
 \bibitem{Schnirelmann1944}
 L.~G.~Schnirelmann,
@@ -967,17 +978,17 @@ Uspekhi Mat.\ Nauk \textbf{10} (1944), 34--44.
 \bibitem{Steinhaus1920}
 H.~Steinhaus,
 \emph{Sur les distances des points dans les ensembles de mesure positive},
-Fund.\ Math.\ \textbf{1} (1920), 93--104.
+Fund.\ Math.\ \textbf{1} (1920), 93--104. \url{https://doi.org/10.4064/fm-1-1-93-104}
 
 \bibitem{Stromquist1989}
 W.~Stromquist,
 \emph{Inscribed squares and square-like quadrilaterals in closed curves},
-Mathematika \textbf{36} (1989), 187--197.
+Mathematika \textbf{36} (1989), no.~2, 187--197. \url{https://doi.org/10.1112/S0025579300013061}
 
 \bibitem{Tao2017}
 T.~Tao,
 \emph{An integration approach to the Toeplitz square peg problem},
-Forum Math.\ Sigma \textbf{5} (2017), e30, 63~pp.
+Forum Math.\ Sigma \textbf{5} (2017), e30, 63~pp. \url{https://doi.org/10.1017/fms.2017.23}
 
 \bibitem{Toeplitz1911}
 O.~Toeplitz,
