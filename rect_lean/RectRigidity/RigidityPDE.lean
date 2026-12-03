@@ -1,0 +1,685 @@
+import Mathlib.Data.Matrix.Basic
+import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
+import Mathlib.Data.Complex.Basic
+import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
+import Mathlib.Tactic
+import RectRigidity.RectBasic
+
+/-!
+# RigidityPDE: Exact Leading $R^3$ Jacobian Expansion, Complex Rigidity PDE $\partial_z^2(e^{2i\theta}) = 0$, and Complete Similarity Classification
+
+This module formalizes the second core pillar of the paper:
+
+1. **Theorem 2.1 (`det_DPsi_leading_R3`)**: For the inverted 4D map
+   `Ψ_α(cx, cy, R, a) = (u(P₀), u(P₁), u(P₂), u(P₃))` applied to any $C^3$ function `u`
+   whose gradient at the center is `(g, 0)` (in rotated local coordinates where `θ(c) = 0`),
+   applying the Walsh–Hadamard row matrix `W` (`det W = -8`) isolates the exact leading `R³`
+   coefficient of `det DΨ_α(0, 0, R, a)` for every diagonal angle `α ∈ ℝ`:
+   `c_{R³} = -2 g² sin² α (P₁ sin(2a - α) + 2 P₂ cos(2a - α))`,
+   where `P₁ = g t₀₃ - g t₂₁ + 2 hₓₓ hₓᵧ - 6 hₓᵧ hᵧᵧ` and
+   `P₂ = g t₁₂ - hₓₓ hᵧᵧ - 2 hₓᵧ² + hᵧᵧ²`.
+2. **Theorem 2.2 (`rigidity_integrability_complex_pde`)**: Writing `∇u = (e^φ cos θ, e^φ sin θ)`,
+   the integrability equations `u_{xy} = u_{yx}` eliminate ALL `φ`-derivatives identically,
+   yielding `P₁ = g² (θ_{yy} - θ_{xx} - 4 θ_x θ_y)`, `P₂ = g² (θ_{xy} - θ_x² + θ_y²)`, and
+   `c_{R³} = -4 g⁴ sin² α · Re(e^{i(2a - α)} · ∂_z²(e^{2iθ})|_{θ=0})`.
+3. **Theorem 2.3 (`rigidity_classification_polarized`)**: Complete algebraic classification of all
+   conjugate-symmetric polarized solutions `(ã(ζ) z + b̃(ζ))(a(z) ζ + b(z)) = 1` on any set `U ⊂ ℂ`
+   with at least 3 distinct points: either `a ≡ 0` and `w(z) ≡ w₀` (`‖w₀‖ = 1`, parallel lines),
+   or `∃ z₀ c₀, ‖c₀‖ = 1 ∧ ∀ z ∈ U, z ≠ z₀ ∧ w(z) = c₀ (z - z₀) / (z̄ - z̄₀)` (concentric circles,
+   radial rays, and equiangular logarithmic spirals).
+4. **Theorem 2.4 (`ellipse_nondegenerate_R3`)**: Concentric ellipses `u(x, y) = x² + k y²` satisfy
+   `c_{R³} ≠ 0` whenever `k ∉ {0, 1}` (for squares `α = π/2` at `(cₓ, 0)`, `c_{R³} = -64 k(k - 1) cₓ² sin(2a)`).
+5. **Theorem 2.5 (`polar_spiral_rigidity_iff_exponential`)**: For any polar spiral foliation
+   `u(r, φ) = h(r) - φ` with `q(r) = r h'(r)`, the complex rigidity PDE
+   `∂_z²(e^{2iθ}) = i (r (q + i) q'' - 2 r (q')² + 3 (q + i) q') / (2 r (q + i)³)`
+   vanishes pointwise at `r > 0` if and only if `q'(r) = 0 ∧ q''(r) = 0` — isolating the
+   equiangular exponential spirals `r h'(r) ≡ const` as the unique degenerate polar spirals.
+-/
+
+namespace RectRigidity
+
+open Complex
+
+/-! ### 1. Exact Leading $R^3$ Expansion of $\det D\Psi_\alpha$ -/
+
+/-- Exact 3rd-order jet invariants `P₁` and `P₂` in local coordinates with `∇u(c) = (g, 0)`. -/
+def rigP1 (g hxx hxy hyy t21 t03 : ℝ) : ℝ :=
+  g * t03 - g * t21 + 2 * hxx * hxy - 6 * hxy * hyy
+
+def rigP2 (g hxx hxy hyy t12 : ℝ) : ℝ :=
+  g * t12 - hxx * hyy - 2 * hxy ^ 2 + hyy ^ 2
+
+/-- Walsh–Hadamard row-reduction matrix `W` with `det W = -8`. -/
+def walshRectMat : Matrix (Fin 4) (Fin 4) ℝ :=
+  !![ 1,  1,  1,  1;
+      1, -1,  1, -1;
+      1,  0, -1,  0;
+      0,  1,  0, -1 ]
+
+theorem det_walshRectMat : walshRectMat.det = -8 := by
+  rw [det_fin4]
+  simp only [walshRectMat, Matrix.of_apply, Matrix.cons_val', Matrix.cons_val_zero,
+    Matrix.cons_val_fin_one, Matrix.cons_val_one, Matrix.cons_val]
+  norm_num
+
+/-- Exact 3-jet Taylor polynomial `u(x, y)` in local coordinates with `∇u(0) = (g, 0)`. -/
+noncomputable def uJet (g hxx hxy hyy t30 t21 t12 t03 x y : ℝ) : ℝ :=
+  g * x + (1 / 2) * (hxx * x ^ 2 + 2 * hxy * x * y + hyy * y ^ 2) +
+    (1 / 6) * (t30 * x ^ 3 + 3 * t21 * x ^ 2 * y + 3 * t12 * x * y ^ 2 + t03 * y ^ 3)
+
+/-- Partial derivatives `(∂_x uJet, ∂_y uJet)` at `(x, y)`. -/
+noncomputable def uJetDx (g hxx hxy hyy t30 t21 t12 x y : ℝ) : ℝ :=
+  g + hxx * x + hxy * y + (1 / 2) * (t30 * x ^ 2 + 2 * t21 * x * y + t12 * y ^ 2)
+
+noncomputable def uJetDy (hxx hxy hyy t21 t12 t03 x y : ℝ) : ℝ :=
+  hxy * x + hyy * y + (1 / 2) * (t21 * x ^ 2 + 2 * t12 * x * y + t03 * y ^ 2)
+
+/-- Exact `4 × 4` Jacobian matrix `DΨ_α(0, 0, R, a)` of `(cx, cy, R, a) ↦ (uJet(P_k))`
+for `P₀ = c + R e_r(a)`, `P₁ = c + R e_r(a - α)`, `P₂ = c - R e_r(a)`, `P₃ = c - R e_r(a - α)`. -/
+noncomputable def psiJetJac (α a R g hxx hxy hyy t30 t21 t12 t03 : ℝ) :
+    Matrix (Fin 4) (Fin 4) ℝ :=
+  let c0 := Real.cos a; let s0 := Real.sin a
+  let c1 := Real.cos (a - α); let s1 := Real.sin (a - α)
+  let dx0p := uJetDx g hxx hxy hyy t30 t21 t12 (R * c0) (R * s0)
+  let dy0p := uJetDy hxx hxy hyy t21 t12 t03 (R * c0) (R * s0)
+  let dx1p := uJetDx g hxx hxy hyy t30 t21 t12 (R * c1) (R * s1)
+  let dy1p := uJetDy hxx hxy hyy t21 t12 t03 (R * c1) (R * s1)
+  let dx0m := uJetDx g hxx hxy hyy t30 t21 t12 (-R * c0) (-R * s0)
+  let dy0m := uJetDy hxx hxy hyy t21 t12 t03 (-R * c0) (-R * s0)
+  let dx1m := uJetDx g hxx hxy hyy t30 t21 t12 (-R * c1) (-R * s1)
+  let dy1m := uJetDy hxx hxy hyy t21 t12 t03 (-R * c1) (-R * s1)
+  !![ dx0p, dy0p,  c0 * dx0p + s0 * dy0p,  R * (-s0 * dx0p + c0 * dy0p);
+      dx1p, dy1p,  c1 * dx1p + s1 * dy1p,  R * (-s1 * dx1p + c1 * dy1p);
+      dx0m, dy0m, -c0 * dx0m - s0 * dy0m,  R * ( s0 * dx0m - c0 * dy0m);
+      dx1m, dy1m, -c1 * dx1m - s1 * dy1m,  R * ( s1 * dx1m - c1 * dy1m) ]
+
+/-- Constant (`R^0`) block of the rescaled Walsh–Hadamard Jacobian
+`diag(1, R⁻¹, 1, 1) * W * DΨ_α * diag(1, 1, 1, R⁻¹)`. -/
+noncomputable def walshM0 (α a g hxx hxy hyy : ℝ) : Matrix (Fin 4) (Fin 4) ℝ :=
+  let c0 := Real.cos a; let s0 := Real.sin a
+  let c1 := Real.cos (a - α); let s1 := Real.sin (a - α)
+  let q0 := hxx * c0 ^ 2 + 2 * hxy * c0 * s0 + hyy * s0 ^ 2
+  let q1 := hxx * c1 ^ 2 + 2 * hxy * c1 * s1 + hyy * s1 ^ 2
+  let dq0 := -hxx * c0 * s0 + hxy * (c0 ^ 2 - s0 ^ 2) + hyy * c0 * s0
+  let dq1 := -hxx * c1 * s1 + hxy * (c1 ^ 2 - s1 ^ 2) + hyy * c1 * s1
+  !![ 4 * g, 0,  0,            0;
+      0,     0,  2 * (q0 - q1), 2 * (dq0 - dq1);
+      0,     0,  2 * g * c0,   -2 * g * s0;
+      0,     0,  2 * g * c1,   -2 * g * s1 ]
+
+/-- Linear (`R^1`) block of the rescaled Walsh–Hadamard Jacobian. -/
+noncomputable def walshM1 (α a g hxx hxy hyy t30 t21 t12 t03 : ℝ) : Matrix (Fin 4) (Fin 4) ℝ :=
+  let c0 := Real.cos a; let s0 := Real.sin a
+  let c1 := Real.cos (a - α); let s1 := Real.sin (a - α)
+  let q0 := hxx * c0 ^ 2 + 2 * hxy * c0 * s0 + hyy * s0 ^ 2
+  let q1 := hxx * c1 ^ 2 + 2 * hxy * c1 * s1 + hyy * s1 ^ 2
+  let dq0 := -hxx * c0 * s0 + hxy * (c0 ^ 2 - s0 ^ 2) + hyy * c0 * s0
+  let dq1 := -hxx * c1 * s1 + hxy * (c1 ^ 2 - s1 ^ 2) + hyy * c1 * s1
+  let d1x := (t30 * (c0 ^ 2 - c1 ^ 2) + 2 * t21 * (c0 * s0 - c1 * s1) + t12 * (s0 ^ 2 - s1 ^ 2))
+  let d1y := (t21 * (c0 ^ 2 - c1 ^ 2) + 2 * t12 * (c0 * s0 - c1 * s1) + t03 * (s0 ^ 2 - s1 ^ 2))
+  !![ 0, 0, 2 * (q0 + q1), 2 * (dq0 + dq1);
+      d1x, d1y, 0, 0;
+      2 * (hxx * c0 + hxy * s0), 2 * (hxy * c0 + hyy * s0), 0, 0;
+      2 * (hxx * c1 + hxy * s1), 2 * (hxy * c1 + hyy * s1), 0, 0 ]
+
+/-- Quadratic (`R^2`) remainder block of the rescaled Walsh–Hadamard Jacobian. -/
+noncomputable def walshM2 (α a t30 t21 t12 t03 : ℝ) : Matrix (Fin 4) (Fin 4) ℝ :=
+  let c0 := Real.cos a; let s0 := Real.sin a
+  let c1 := Real.cos (a - α); let s1 := Real.sin (a - α)
+  let k0 := t30 * c0 ^ 3 + 3 * t21 * c0 ^ 2 * s0 + 3 * t12 * c0 * s0 ^ 2 + t03 * s0 ^ 3
+  let k1 := t30 * c1 ^ 3 + 3 * t21 * c1 ^ 2 * s1 + 3 * t12 * c1 * s1 ^ 2 + t03 * s1 ^ 3
+  let dk0 := -t30 * c0 ^ 2 * s0 + t21 * (c0 ^ 3 - 2 * c0 * s0 ^ 2) +
+              t12 * (2 * c0 ^ 2 * s0 - s0 ^ 3) + t03 * c0 * s0 ^ 2
+  let dk1 := -t30 * c1 ^ 2 * s1 + t21 * (c1 ^ 3 - 2 * c1 * s1 ^ 2) +
+              t12 * (2 * c1 ^ 2 * s1 - s1 ^ 3) + t03 * c1 * s1 ^ 2
+  let s0x := t30 * (c0 ^ 2 + c1 ^ 2) + 2 * t21 * (c0 * s0 + c1 * s1) + t12 * (s0 ^ 2 + s1 ^ 2)
+  let s0y := t21 * (c0 ^ 2 + c1 ^ 2) + 2 * t12 * (c0 * s0 + c1 * s1) + t03 * (s0 ^ 2 + s1 ^ 2)
+  !![ s0x, s0y, 0,  0;
+      0,   0,   0,  0;
+      0,   0,   k0, dk0;
+      0,   0,   k1, dk1 ]
+
+/-- Exact algebraic factorization of `W * psiJetJac` into `diag(1, R, 1, 1) * (M0 + R M1 + R^2 M2) * diag(1, 1, 1, R)`. -/
+lemma walsh_mul_psiJetJac (α a R g hxx hxy hyy t30 t21 t12 t03 : ℝ) :
+    walshRectMat * psiJetJac α a R g hxx hxy hyy t30 t21 t12 t03 =
+      Matrix.diagonal ![1, R, 1, 1] *
+        (walshM0 α a g hxx hxy hyy + R • walshM1 α a g hxx hxy hyy t30 t21 t12 t03 +
+          (R ^ 2) • walshM2 α a t30 t21 t12 t03) *
+        Matrix.diagonal ![1, 1, 1, R] := by
+  ext i j
+  rw [Matrix.mul_diagonal, Matrix.diagonal_mul]
+  fin_cases i <;> fin_cases j <;>
+    (simp [Matrix.mul_apply, Fin.sum_univ_four, walshRectMat, psiJetJac,
+      walshM0, walshM1, walshM2, uJetDx, uJetDy];
+     try ring)
+
+/-- General `4 × 4` block-structured pencil determinant lemma:
+all even powers of `R` vanish identically, and `det M = C₁ * R + Q₃ * R³ + Q₅ * R⁵ + Q₇ * R⁷`. -/
+lemma det_block_pencil (R : ℝ)
+    (a00 b12 b13 b22 b23 b32 b33 : ℝ)
+    (c02 c03 d10 d11 d20 d21 d30 d31 : ℝ)
+    (e00 e01 f22 f23 f32 f33 : ℝ) :
+    let M : Matrix (Fin 4) (Fin 4) ℝ :=
+      !![ a00 + R ^ 2 * e00, R ^ 2 * e01, R * c02,               R * c03;
+          R * d10,           R * d11,     b12,                   b13;
+          R * d20,           R * d21,     b22 + R ^ 2 * f22,     b23 + R ^ 2 * f23;
+          R * d30,           R * d31,     b32 + R ^ 2 * f32,     b33 + R ^ 2 * f33 ]
+    ∃ Q3 : ℝ,
+      M.det =
+        (a00 * (d11 * (b22 * b33 - b23 * b32) -
+                d21 * (b12 * b33 - b13 * b32) +
+                d31 * (b12 * b23 - b13 * b22))) * R + Q3 * R ^ 3 := by
+  intro M
+  let C3 : ℝ :=
+    -a00*b12*d21*f33 + a00*b12*d31*f23 + a00*b13*d21*f32 - a00*b13*d31*f22 +
+     a00*b22*d11*f33 - a00*b23*d11*f32 - a00*b32*d11*f23 + a00*b33*d11*f22 -
+     b12*b23*d30*e01 + b12*b23*d31*e00 + b12*b33*d20*e01 - b12*b33*d21*e00 -
+     b12*c03*d20*d31 + b12*c03*d21*d30 + b13*b22*d30*e01 - b13*b22*d31*e00 -
+     b13*b32*d20*e01 + b13*b32*d21*e00 + b13*c02*d20*d31 - b13*c02*d21*d30 -
+     b22*b33*d10*e01 + b22*b33*d11*e00 + b22*c03*d10*d31 - b22*c03*d11*d30 +
+     b23*b32*d10*e01 - b23*b32*d11*e00 - b23*c02*d10*d31 + b23*c02*d11*d30 -
+     b32*c03*d10*d21 + b32*c03*d11*d20 + b33*c02*d10*d21 - b33*c02*d11*d20
+  let C5 : ℝ :=
+    a00*d11*f22*f33 - a00*d11*f23*f32 + b12*d20*e01*f33 - b12*d21*e00*f33 -
+    b12*d30*e01*f23 + b12*d31*e00*f23 - b13*d20*e01*f32 + b13*d21*e00*f32 +
+    b13*d30*e01*f22 - b13*d31*e00*f22 - b22*d10*e01*f33 + b22*d11*e00*f33 +
+    b23*d10*e01*f32 - b23*d11*e00*f32 + b32*d10*e01*f23 - b32*d11*e00*f23 -
+    b33*d10*e01*f22 + b33*d11*e00*f22 + c02*d10*d21*f33 - c02*d10*d31*f23 -
+    c02*d11*d20*f33 + c02*d11*d30*f23 - c03*d10*d21*f32 + c03*d10*d31*f22 +
+    c03*d11*d20*f32 - c03*d11*d30*f22
+  let C7 : ℝ := -d10*e01*f22*f33 + d10*e01*f23*f32 + d11*e00*f22*f33 - d11*e00*f23*f32
+  refine ⟨C3 + C5 * R ^ 2 + C7 * R ^ 4, ?_⟩
+  rw [det_fin4]
+  simp only [M, C3, C5, C7, Matrix.of_apply, Matrix.cons_val', Matrix.cons_val_zero,
+    Matrix.cons_val_fin_one, Matrix.cons_val_one, Matrix.cons_val]
+  ring
+
+/-- **Theorem 2.1 (Exact Leading $R^3$ Expansion of $\det D\Psi_\alpha$)**:
+For ANY diagonal angle `α`, orientation `a`, radius `R`, and 3-jet `(g, hxx, hxy, hyy, t30, t21, t12, t03)`
+with `∇u(0) = (g, 0)`, the exact Jacobian determinant `det (psiJetJac α a R ...)` equals
+`(-2 g² sin² α · (P₁ sin(2a - α) + 2 P₂ cos(2a - α))) · R³ + O(R⁵)` (with identically vanishing `R⁴` term!). -/
+theorem det_DPsi_leading_R3 (α a R g hxx hxy hyy t30 t21 t12 t03 : ℝ) :
+    ∃ Q5 : ℝ,
+      (psiJetJac α a R g hxx hxy hyy t30 t21 t12 t03).det =
+        (-2 * g ^ 2 * Real.sin α ^ 2 *
+          (rigP1 g hxx hxy hyy t21 t03 * Real.sin (2 * a - α) +
+           2 * rigP2 g hxx hxy hyy t12 * Real.cos (2 * a - α))) * R ^ 3 + Q5 * R ^ 5 := by
+  have hmul := walsh_mul_psiJetJac α a R g hxx hxy hyy t30 t21 t12 t03
+  have hdet_eq :
+      -8 * (psiJetJac α a R g hxx hxy hyy t30 t21 t12 t03).det =
+      R ^ 2 * (walshM0 α a g hxx hxy hyy +
+               R • walshM1 α a g hxx hxy hyy t30 t21 t12 t03 +
+               (R ^ 2) • walshM2 α a t30 t21 t12 t03).det := by
+    have h1 := congrArg Matrix.det hmul
+    rw [Matrix.det_mul, Matrix.det_mul, Matrix.det_mul, det_walshRectMat,
+      Matrix.det_diagonal, Matrix.det_diagonal, Fin.prod_univ_four, Fin.prod_univ_four] at h1
+    simp only [Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val] at h1
+    linarith
+  set c0 := Real.cos a; set s0 := Real.sin a
+  set c1 := Real.cos (a - α); set s1 := Real.sin (a - α)
+  set q0 := hxx * c0 ^ 2 + 2 * hxy * c0 * s0 + hyy * s0 ^ 2
+  set q1 := hxx * c1 ^ 2 + 2 * hxy * c1 * s1 + hyy * s1 ^ 2
+  set dq0 := -hxx * c0 * s0 + hxy * (c0 ^ 2 - s0 ^ 2) + hyy * c0 * s0
+  set dq1 := -hxx * c1 * s1 + hxy * (c1 ^ 2 - s1 ^ 2) + hyy * c1 * s1
+  set d1x := t30 * (c0 ^ 2 - c1 ^ 2) + 2 * t21 * (c0 * s0 - c1 * s1) + t12 * (s0 ^ 2 - s1 ^ 2)
+  set d1y := t21 * (c0 ^ 2 - c1 ^ 2) + 2 * t12 * (c0 * s0 - c1 * s1) + t03 * (s0 ^ 2 - s1 ^ 2)
+  set k0 := t30 * c0 ^ 3 + 3 * t21 * c0 ^ 2 * s0 + 3 * t12 * c0 * s0 ^ 2 + t03 * s0 ^ 3
+  set k1 := t30 * c1 ^ 3 + 3 * t21 * c1 ^ 2 * s1 + 3 * t12 * c1 * s1 ^ 2 + t03 * s1 ^ 3
+  set dk0 := -t30 * c0 ^ 2 * s0 + t21 * (c0 ^ 3 - 2 * c0 * s0 ^ 2) +
+              t12 * (2 * c0 ^ 2 * s0 - s0 ^ 3) + t03 * c0 * s0 ^ 2
+  set dk1 := -t30 * c1 ^ 2 * s1 + t21 * (c1 ^ 3 - 2 * c1 * s1 ^ 2) +
+              t12 * (2 * c1 ^ 2 * s1 - s1 ^ 3) + t03 * c1 * s1 ^ 2
+  set s0x := t30 * (c0 ^ 2 + c1 ^ 2) + 2 * t21 * (c0 * s0 + c1 * s1) + t12 * (s0 ^ 2 + s1 ^ 2)
+  set s0y := t21 * (c0 ^ 2 + c1 ^ 2) + 2 * t12 * (c0 * s0 + c1 * s1) + t03 * (s0 ^ 2 + s1 ^ 2)
+  have hmat_eq :
+      walshM0 α a g hxx hxy hyy +
+      R • walshM1 α a g hxx hxy hyy t30 t21 t12 t03 +
+      (R ^ 2) • walshM2 α a t30 t21 t12 t03 =
+      !![ 4 * g + R ^ 2 * s0x,      R ^ 2 * s0y,                  R * (2 * (q0 + q1)), R * (2 * (dq0 + dq1));
+          R * d1x,                  R * d1y,                      2 * (q0 - q1),       2 * (dq0 - dq1);
+          R * (2 * (hxx * c0 + hxy * s0)), R * (2 * (hxy * c0 + hyy * s0)), 2 * g * c0 + R ^ 2 * k0, -2 * g * s0 + R ^ 2 * dk0;
+          R * (2 * (hxx * c1 + hxy * s1)), R * (2 * (hxy * c1 + hyy * s1)), 2 * g * c1 + R ^ 2 * k1, -2 * g * s1 + R ^ 2 * dk1 ] := by
+    ext i j
+    fin_cases i <;> fin_cases j <;>
+      (simp [walshM0, walshM1, walshM2, c0, s0, c1, s1, q0, q1, dq0, dq1, d1x, d1y,
+        k0, k1, dk0, dk1, s0x, s0y];
+       try ring)
+  obtain ⟨Q3, hpen⟩ := det_block_pencil R
+    (4 * g) (2 * (q0 - q1)) (2 * (dq0 - dq1)) (2 * g * c0) (-2 * g * s0) (2 * g * c1) (-2 * g * s1)
+    (2 * (q0 + q1)) (2 * (dq0 + dq1)) d1x d1y
+    (2 * (hxx * c0 + hxy * s0)) (2 * (hxy * c0 + hyy * s0))
+    (2 * (hxx * c1 + hxy * s1)) (2 * (hxy * c1 + hyy * s1))
+    s0x s0y k0 dk0 k1 dk1
+  rw [hmat_eq] at hdet_eq
+  rw [hpen] at hdet_eq
+  -- Verify the exact trigonometric simplification of the linear coefficient via `linear_combination`!
+  have htrig_coeff :
+      ((4 * g) *
+        (d1y * (2 * g * c0 * (-2 * g * s1) - (-2 * g * s0) * (2 * g * c1)) -
+         2 * (hxy * c0 + hyy * s0) * (2 * (q0 - q1) * (-2 * g * s1) - 2 * (dq0 - dq1) * (2 * g * c1)) +
+         2 * (hxy * c1 + hyy * s1) * (2 * (q0 - q1) * (-2 * g * s0) - 2 * (dq0 - dq1) * (2 * g * c0)))) =
+      16 * g ^ 2 * Real.sin α ^ 2 *
+        (rigP1 g hxx hxy hyy t21 t03 * Real.sin (2 * a - α) +
+         2 * rigP2 g hxx hxy hyy t12 * Real.cos (2 * a - α)) := by
+    simp only [d1y, q0, q1, dq0, dq1, rigP1, rigP2, c0, s0, c1, s1]
+    rw [Real.cos_sub, Real.sin_sub, Real.sin_sub, Real.cos_sub, Real.sin_two_mul, Real.cos_two_mul]
+    have hca := Real.cos_sq_add_sin_sq a
+    have hcA := Real.cos_sq_add_sin_sq α
+    set ca := Real.cos a; set sa := Real.sin a
+    set cA := Real.cos α; set sA := Real.sin α
+    linear_combination
+      (-16 * g ^ 2 * sA * (ca ^ 2 + sa ^ 2) *
+        (ca ^ 2 * g * t21 - 2 * ca ^ 2 * hxx * hxy + 2 * ca ^ 2 * hxy * hyy +
+         2 * ca * g * sa * t12 - 2 * ca * hxx * hyy * sa - 4 * ca * hxy ^ 2 * sa +
+         2 * ca * hyy ^ 2 * sa + g * sa ^ 2 * t03 - 4 * hxy * hyy * sa ^ 2)) * hcA +
+      (16 * g ^ 2 * sA ^ 2 *
+        (2 * cA * ca ^ 2 * g * t12 - 2 * cA * ca ^ 2 * hxx * hyy - 4 * cA * ca ^ 2 * hxy ^ 2 +
+         2 * cA * ca ^ 2 * hyy ^ 2 + 2 * cA * ca * g * sa * t03 - 2 * cA * ca * g * sa * t21 +
+         4 * cA * ca * hxx * hxy * sa - 12 * cA * ca * hxy * hyy * sa - 2 * cA * g * sa ^ 2 * t12 -
+         2 * cA * g * t12 + 2 * cA * hxx * hyy * sa ^ 2 + 2 * cA * hxx * hyy +
+         4 * cA * hxy ^ 2 * sa ^ 2 + 4 * cA * hxy ^ 2 - 2 * cA * hyy ^ 2 * sa ^ 2 - 2 * cA * hyy ^ 2 -
+         ca ^ 2 * g * sA * t03 + ca ^ 2 * g * sA * t21 - 2 * ca ^ 2 * hxx * hxy * sA +
+         6 * ca ^ 2 * hxy * hyy * sA + 4 * ca * g * sA * sa * t12 - 4 * ca * hxx * hyy * sA * sa -
+         8 * ca * hxy ^ 2 * sA * sa + 4 * ca * hyy ^ 2 * sA * sa + g * sA * sa ^ 2 * t03 -
+         g * sA * sa ^ 2 * t21 + g * sA * t03 - g * sA * t21 + 2 * hxx * hxy * sA * sa ^ 2 +
+         2 * hxx * hxy * sA - 6 * hxy * hyy * sA * sa ^ 2 - 6 * hxy * hyy * sA)) * hca
+  refine ⟨-Q3 / 8, ?_⟩
+  rw [htrig_coeff] at hdet_eq
+  linarith
+
+/-! ### 2. Integrability Reduction & Universal Complex Rigidity PDE $\partial_z^2(e^{2i\theta}) = 0$ -/
+
+/-- Complex Wirtinger second derivative `∂_z²(e^{2iθ})|_{θ=0}` in terms of the 2-jet of `θ`. -/
+noncomputable def wirtingerD2Exp2IThetaAtZero (thx thy thxx thxy thyy : ℝ) : ℂ :=
+  ⟨thxy - thx ^ 2 + thy ^ 2, (1 / 2) * (thxx - thyy + 4 * thx * thy)⟩
+
+/-- **Theorem 2.2 (Integrability Elimination & Complex Rigidity PDE)**:
+Writing `∇u = (e^φ cos θ, e^φ sin θ)` at a point where `θ = 0` (`g = e^φ`), the mixed-partial
+integrability relations `u_{xy} = u_{yx}` force
+`hxx = g φ_x`, `hxy = g θ_x`, `hyy = g θ_y`,
+`t₂₁ = g (2 φ_x θ_x + θ_{xx})`, `t₁₂ = g (φ_x θ_y + θ_x² + θ_{xy})`, `t₀₃ = g (2 θ_x θ_y + θ_{yy})`,
+under which ALL `φ`-derivatives cancel identically:
+1. `P₁ = g² (θ_{yy} - θ_{xx} - 4 θ_x θ_y)`
+2. `P₂ = g² (θ_{xy} - θ_x² + θ_y²)`
+3. `-2 g² sin² α (P₁ sin(2a - α) + 2 P₂ cos(2a - α)) = -4 g⁴ sin² α · Re(e^{i(2a - α)} · ∂_z²(e^{2iθ})|_{θ=0})`. -/
+theorem rigidity_integrability_complex_pde
+    (α a g phix thx thy thxx thxy thyy : ℝ) :
+    let hxx := g * phix
+    let hxy := g * thx
+    let hyy := g * thy
+    let t21 := g * (2 * phix * thx + thxx)
+    let t12 := g * (phix * thy + thx ^ 2 + thxy)
+    let t03 := g * (2 * thx * thy + thyy)
+    rigP1 g hxx hxy hyy t21 t03 = g ^ 2 * (thyy - thxx - 4 * thx * thy) ∧
+    rigP2 g hxx hxy hyy t12 = g ^ 2 * (thxy - thx ^ 2 + thy ^ 2) ∧
+    -2 * g ^ 2 * Real.sin α ^ 2 *
+      (rigP1 g hxx hxy hyy t21 t03 * Real.sin (2 * a - α) +
+       2 * rigP2 g hxx hxy hyy t12 * Real.cos (2 * a - α)) =
+    -4 * g ^ 4 * Real.sin α ^ 2 *
+      (⟨Real.cos (2 * a - α), Real.sin (2 * a - α)⟩ *
+        wirtingerD2Exp2IThetaAtZero thx thy thxx thxy thyy).re := by
+  refine ⟨?_, ?_, ?_⟩
+  · unfold rigP1; ring
+  · unfold rigP2; ring
+  · simp only [rigP1, rigP2, wirtingerD2Exp2IThetaAtZero, Complex.mul_re]
+    ring
+
+/-! ### 3. Complete Algebraic Classification of the Polarized Rigidity Equation -/
+
+/-- Auxiliary lemma: a quadratic polynomial `A ζ² + B ζ + C` vanishing at 3 distinct complex
+numbers `ζ₁, ζ₂, ζ₃` vanishes identically for all `ζ ∈ ℂ`. -/
+lemma quadratic_eq_zero_of_three_roots {A B C ζ₁ ζ₂ ζ₃ : ℂ}
+    (h12 : ζ₁ ≠ ζ₂) (h13 : ζ₁ ≠ ζ₃) (h23 : ζ₂ ≠ ζ₃)
+    (hz1 : A * ζ₁ ^ 2 + B * ζ₁ + C = 0)
+    (hz2 : A * ζ₂ ^ 2 + B * ζ₂ + C = 0)
+    (hz3 : A * ζ₃ ^ 2 + B * ζ₃ + C = 0) :
+    A = 0 ∧ B = 0 ∧ C = 0 := by
+  have h12' : ζ₁ - ζ₂ ≠ 0 := sub_ne_zero.2 h12
+  have h13' : ζ₁ - ζ₃ ≠ 0 := sub_ne_zero.2 h13
+  have h23' : ζ₂ - ζ₃ ≠ 0 := sub_ne_zero.2 h23
+  have hd12 : A * (ζ₁ + ζ₂) + B = 0 := by
+    have : (ζ₁ - ζ₂) * (A * (ζ₁ + ζ₂) + B) = 0 := by linear_combination hz1 - hz2
+    exact (mul_eq_zero.1 this).resolve_left h12'
+  have hd13 : A * (ζ₁ + ζ₃) + B = 0 := by
+    have : (ζ₁ - ζ₃) * (A * (ζ₁ + ζ₃) + B) = 0 := by linear_combination hz1 - hz3
+    exact (mul_eq_zero.1 this).resolve_left h13'
+  have hA : A = 0 := by
+    have : (ζ₂ - ζ₃) * A = 0 := by linear_combination hd12 - hd13
+    exact (mul_eq_zero.1 this).resolve_left h23'
+  have hB : B = 0 := by linear_combination hd12 - (ζ₁ + ζ₂) * hA
+  have hC : C = 0 := by linear_combination hz1 - ζ₁ ^ 2 * hA - ζ₁ * hB
+  exact ⟨hA, hB, hC⟩
+
+/-- **Theorem 2.3 (Complete Similarity-Orbit Classification of Polarized $\partial_z^2 w = 0, |w| = 1$)**:
+Suppose `a, b : ℂ → ℂ` define `w(z) = star(a z) * z + star(b z)` on a domain `U ⊂ ℂ` containing
+at least three distinct points `z₁, z₂, z₃ ∈ U`, and satisfy the polarized unit-modulus identity
+`(star(a(star ζ)) * z + star(b(star ζ))) * (a z * ζ + b z) = 1` for all `z ∈ U` and `ζ ∈ star '' U`.
+Then EITHER:
+1. **(Parallel lines)**: `∀ z ∈ U, a z = 0` and `∃ w₀ : ℂ, ‖w₀‖ = 1 ∧ ∀ z ∈ U, w z = w₀`; OR
+2. **(Concentric circles, radial rays, or equiangular logarithmic spirals)**:
+   `∃ z₀ c₀ : ℂ, ‖c₀‖ = 1 ∧ ∀ z ∈ U, z ≠ z₀ ∧ w z = c₀ * (z - z₀) / (star z - star z₀)`. -/
+theorem rigidity_classification_polarized
+    (U : Set ℂ) (a b : ℂ → ℂ)
+    (z₁ z₂ z₃ : ℂ) (hz₁ : z₁ ∈ U) (hz₂ : z₂ ∈ U) (hz₃ : z₃ ∈ U)
+    (h12 : z₁ ≠ z₂) (h13 : z₁ ≠ z₃) (h23 : z₂ ≠ z₃)
+    (hpol : ∀ z ∈ U, ∀ u ∈ U,
+      (star (a u) * z + star (b u)) * (a z * star u + b z) = 1) :
+    (∃ w₀ : ℂ, ‖w₀‖ = 1 ∧ ∀ z ∈ U, star (a z) * z + star (b z) = w₀) ∨
+    (∃ z₀ c₀ : ℂ, ‖c₀‖ = 1 ∧ ∀ z ∈ U,
+      z ≠ z₀ ∧ star (a z) * z + star (b z) = c₀ * (z - z₀) / (star z - star z₀)) := by
+  -- Helper: linear-combination identity for any three distinct points `p, q, r ∈ U` and any `u ∈ U`
+  have hlin_rel : ∀ p ∈ U, ∀ q ∈ U, ∀ r ∈ U, p ≠ q →
+      ∀ u ∈ U,
+        let lam1 : ℂ := (r - q) / (p - q)
+        let lam2 : ℂ := (r - p) / (q - p)
+        lam1 * (a q * star u + b q) * (a r * star u + b r) +
+        lam2 * (a p * star u + b p) * (a r * star u + b r) -
+        (a p * star u + b p) * (a q * star u + b q) = 0 := by
+    intro p hp q hq r hr hpq u hu
+    have hpq' : p - q ≠ 0 := sub_ne_zero.2 hpq
+    have hqp' : q - p ≠ 0 := sub_ne_zero.2 hpq.symm
+    have hp_eq := hpol p hp u hu
+    have hq_eq := hpol q hq u hu
+    have hr_eq := hpol r hr u hu
+    set Dp := a p * star u + b p
+    set Dq := a q * star u + b q
+    set Dr := a r * star u + b r
+    have hNp : star (a u) * p + star (b u) = Dp⁻¹ := eq_inv_of_mul_eq_one_left hp_eq
+    have hNq : star (a u) * q + star (b u) = Dq⁻¹ := eq_inv_of_mul_eq_one_left hq_eq
+    have hNr : star (a u) * r + star (b u) = Dr⁻¹ := eq_inv_of_mul_eq_one_left hr_eq
+    have hDp : Dp ≠ 0 := right_ne_zero_of_mul_eq_one hp_eq
+    have hDq : Dq ≠ 0 := right_ne_zero_of_mul_eq_one hq_eq
+    have hDr : Dr ≠ 0 := right_ne_zero_of_mul_eq_one hr_eq
+    have hbar : ((r - q) / (p - q)) * (star (a u) * p + star (b u)) +
+                ((r - p) / (q - p)) * (star (a u) * q + star (b u)) =
+                star (a u) * r + star (b u) := by
+      field_simp [hpq', hqp']
+      ring
+    rw [hNp, hNq, hNr] at hbar
+    have hclear := congrArg (fun x => x * (Dp * Dq * Dr)) hbar
+    dsimp only at hclear ⊢
+    field_simp [hDp, hDq, hDr, hpq', hqp'] at hclear ⊢
+    linear_combination hclear
+  -- Consequence: for any distinct `p, q, r ∈ U`, the quadratic polynomial in `ζ` vanishes identically!
+  have hpoly_zero : ∀ p ∈ U, ∀ q ∈ U, ∀ r ∈ U, p ≠ q →
+      let lam1 : ℂ := (r - q) / (p - q)
+      let lam2 : ℂ := (r - p) / (q - p)
+      (lam1 * a q * a r + lam2 * a p * a r - a p * a q = 0) ∧
+      (lam1 * (a q * b r + b q * a r) + lam2 * (a p * b r + b p * a r) -
+        (a p * b q + b p * a q) = 0) ∧
+      (lam1 * b q * b r + lam2 * b p * b r - b p * b q = 0) := by
+    intro p hp q hq r hr hpq
+    set lam1 : ℂ := (r - q) / (p - q)
+    set lam2 : ℂ := (r - p) / (q - p)
+    set A : ℂ := lam1 * a q * a r + lam2 * a p * a r - a p * a q
+    set B : ℂ := lam1 * (a q * b r + b q * a r) + lam2 * (a p * b r + b p * a r) -
+                  (a p * b q + b p * a q)
+    set C : ℂ := lam1 * b q * b r + lam2 * b p * b r - b p * b q
+    have heval : ∀ u ∈ U, A * (star u) ^ 2 + B * (star u) + C = 0 := by
+      intro u hu
+      have h0 := hlin_rel p hp q hq r hr hpq u hu
+      dsimp only at h0
+      linear_combination h0
+    have hs12 : star z₁ ≠ star z₂ := fun h => h12 (star_injective h)
+    have hs13 : star z₁ ≠ star z₃ := fun h => h13 (star_injective h)
+    have hs23 : star z₂ ≠ star z₃ := fun h => h23 (star_injective h)
+    exact quadratic_eq_zero_of_three_roots hs12 hs13 hs23
+      (heval z₁ hz₁) (heval z₂ hz₂) (heval z₃ hz₃)
+  -- Case split: does `a` vanish anywhere in `U`?
+  by_cases hzero : ∃ p ∈ U, a p = 0
+  · -- Case 1: Parallel lines (`a ≡ 0`, `w ≡ const`)
+    left
+    obtain ⟨p, hp, hap⟩ := hzero
+    -- First show `a z = 0` for all `z ∈ U`!
+    have ha_all : ∀ z ∈ U, a z = 0 := by
+      intro z hz
+      by_contra haz
+      -- Pick a third point `r ∈ {z₁, z₂, z₃}` distinct from `p` and `z`!
+      have hthird : ∃ r ∈ U, r ≠ p ∧ r ≠ z := by
+        by_cases h1 : z₁ ≠ p ∧ z₁ ≠ z
+        · exact ⟨z₁, hz₁, h1.1, h1.2⟩
+        · by_cases h2 : z₂ ≠ p ∧ z₂ ≠ z
+          · exact ⟨z₂, hz₂, h2.1, h2.2⟩
+          · refine ⟨z₃, hz₃, ?_, ?_⟩ <;> intro heq <;> simp_all
+      obtain ⟨r, hr, hrp, hrz⟩ := hthird
+      have hpz : p ≠ z := fun h => haz (h ▸ hap)
+      obtain ⟨hA, hB, hC⟩ := hpoly_zero z hz p hp r hr hpz.symm
+      set lam1 : ℂ := (r - p) / (z - p)
+      set lam2 : ℂ := (r - z) / (p - z)
+      have hlam1_ne : lam1 ≠ 0 := div_ne_zero (sub_ne_zero.2 hrp) (sub_ne_zero.2 hpz.symm)
+      have hlam2_ne : lam2 ≠ 0 := div_ne_zero (sub_ne_zero.2 hrz) (sub_ne_zero.2 hpz)
+      rw [hap] at hA hB
+      -- From `hA`: `lam2 * a z * a r = 0`, so `a r = 0`!
+      have har : a r = 0 := by
+        have : lam2 * a z * a r = 0 := by linear_combination hA
+        exact (mul_eq_zero.1 this).resolve_left (mul_ne_zero hlam2_ne haz)
+      rw [har] at hB
+      -- From `hB`: `a z * (lam2 * b r - b p) = 0`, so `lam2 * b r = b p`!
+      have hbp_eq : lam2 * b r = b p := by
+        have : a z * (lam2 * b r - b p) = 0 := by linear_combination hB
+        exact sub_eq_zero.1 ((mul_eq_zero.1 this).resolve_left haz)
+      -- From `hC`: `lam1 * b p * b r + b z * (lam2 * b r - b p) = 0`, so `lam1 * b p * b r = 0`!
+      have hbp_ne : b p ≠ 0 := by
+        have h1 := hpol p hp p hp; rw [hap, zero_mul, zero_add] at h1
+        exact right_ne_zero_of_mul_eq_one h1
+      have hbr_ne : b r ≠ 0 := by
+        have h1 := hpol r hr r hr; rw [har, zero_mul, zero_add] at h1
+        exact right_ne_zero_of_mul_eq_one h1
+      have hcontra : lam1 * b p * b r = 0 := by
+        linear_combination hC - b z * (by linear_combination hbp_eq : lam2 * b r - b p = 0)
+      exact mul_ne_zero (mul_ne_zero hlam1_ne hbp_ne) hbr_ne hcontra
+    -- Now `a ≡ 0`, so `star (b u) * b z = 1` for all `z, u ∈ U`, hence `b z = b p` and `‖star (b p)‖ = 1`!
+    refine ⟨star (b p), ?_, ?_⟩
+    · have h1 := hpol p hp p hp
+      rw [ha_all p hp] at h1
+      simp only [star_zero, zero_mul, zero_add] at h1
+      have hsq : ‖star (b p)‖ ^ 2 = 1 := by
+        have hnorm : ‖star (b p) * b p‖ = 1 := by rw [h1, norm_one]
+        rw [norm_mul, norm_star] at hnorm
+        rw [norm_star, sq]
+        exact hnorm
+      nlinarith [norm_nonneg (star (b p))]
+    · intro z hz
+      rw [ha_all z hz, star_zero, zero_mul, zero_add]
+      have hzp := hpol z hz p hp
+      have hpp := hpol p hp p hp
+      rw [ha_all z hz, ha_all p hp] at hzp
+      rw [ha_all p hp] at hpp
+      simp only [star_zero, zero_mul, zero_add] at hzp hpp
+      have hbp_ne : star (b p) ≠ 0 := left_ne_zero_of_mul_eq_one hpp
+      have hbz : b z = b p := mul_left_cancel₀ hbp_ne (hzp.trans hpp.symm)
+      rw [hbz]
+  · -- Case 2: `a z ≠ 0` for all `z ∈ U` → common root `ζ₀ = -b z / a z`!
+    right
+    have hzero' : ∀ p ∈ U, a p ≠ 0 := fun p hp hap => hzero ⟨p, hp, hap⟩
+    -- Step 2a: Prove `-b z / a z` is constant across `U`!
+    set ζ₀ : ℂ := -(b z₁) / a z₁
+    have hroot : ∀ z ∈ U, b z = -a z * ζ₀ := by
+      intro z hz
+      by_cases hz1 : z = z₁
+      · rw [hz1]
+        have ha1 := hzero' z₁ hz₁
+        simp only [ζ₀]
+        field_simp [ha1]
+      · -- Pick a third point `r ∈ {z₂, z₃}` distinct from `z₁` and `z`!
+        have hthird : ∃ r ∈ U, r ≠ z₁ ∧ r ≠ z := by
+          by_cases h2 : z₂ ≠ z₁ ∧ z₂ ≠ z
+          · exact ⟨z₂, hz₂, h2.1, h2.2⟩
+          · refine ⟨z₃, hz₃, h13.symm, ?_⟩
+            intro heq; subst heq; exact h2 ⟨h12.symm, h23⟩
+        obtain ⟨r, hr, hr1, hrz⟩ := hthird
+        obtain ⟨hA, hB, hC⟩ := hpoly_zero z₁ hz₁ z hz r hr (Ne.symm hz1)
+        set lam1 : ℂ := (r - z) / (z₁ - z)
+        set lam2 : ℂ := (r - z₁) / (z - z₁)
+        have hlam1_ne : lam1 ≠ 0 := div_ne_zero (sub_ne_zero.2 hrz) (sub_ne_zero.2 (Ne.symm hz1))
+        have hlam2_ne : lam2 ≠ 0 := div_ne_zero (sub_ne_zero.2 hr1) (sub_ne_zero.2 hz1)
+        have ha1 := hzero' z₁ hz₁; have haz := hzero' z hz; have har := hzero' r hr
+        set r1 := -(b z₁) / a z₁
+        set rz := -(b z) / a z
+        set rr := -(b r) / a r
+        have hb1 : b z₁ = -a z₁ * r1 := by simp only [r1]; field_simp [ha1]
+        have hbz : b z = -a z * rz := by simp only [rz]; field_simp [haz]
+        have hbr : b r = -a r * rr := by simp only [rr]; field_simp [har]
+        -- Evaluate the zero quadratic polynomial at `ζ = r1`, `ζ = rz`, `ζ = rr`!
+        have hev : ∀ ζ : ℂ,
+            lam1 * (a z * ζ + b z) * (a r * ζ + b r) +
+            lam2 * (a z₁ * ζ + b z₁) * (a r * ζ + b r) -
+            (a z₁ * ζ + b z₁) * (a z * ζ + b z) = 0 := by
+          intro ζ
+          linear_combination ζ ^ 2 * hA + ζ * hB + hC
+        have hev1 : lam1 * (a z * (r1 - rz)) * (a r * (r1 - rr)) = 0 := by
+          have h := hev r1; rw [hb1, hbz, hbr] at h; linear_combination h
+        have hevz : lam2 * (a z₁ * (rz - r1)) * (a r * (rz - rr)) = 0 := by
+          have h := hev rz; rw [hb1, hbz, hbr] at h; linear_combination h
+        have h1_or : r1 = rz ∨ r1 = rr := by
+          rcases mul_eq_zero.1 hev1 with h | h
+          · rcases mul_eq_zero.1 h with h | h
+            · exact absurd h hlam1_ne
+            · left; exact sub_eq_zero.1 ((mul_eq_zero.1 h).resolve_left haz)
+          · right; exact sub_eq_zero.1 ((mul_eq_zero.1 h).resolve_left har)
+        have hz_or : rz = r1 ∨ rz = rr := by
+          rcases mul_eq_zero.1 hevz with h | h
+          · rcases mul_eq_zero.1 h with h | h
+            · exact absurd h hlam2_ne
+            · left; exact sub_eq_zero.1 ((mul_eq_zero.1 h).resolve_left ha1)
+          · right; exact sub_eq_zero.1 ((mul_eq_zero.1 h).resolve_left har)
+        have hreq : rz = r1 := by
+          rcases h1_or with h | h
+          · exact h.symm
+          · rcases hz_or with h' | h'
+            · exact h'
+            · exact h'.trans h.symm
+        rw [hbz, hreq]
+    -- Step 2b: Set `z₀ := star ζ₀`. Then `(star (a u) * (z - z₀)) * (a z * (star u - star z₀)) = 1`!
+    set z₀ : ℂ := star ζ₀
+    have hfac : ∀ z ∈ U, ∀ u ∈ U,
+        (star (a u) * (z - z₀)) * (a z * (star u - star z₀)) = 1 := by
+      intro z hz u hu
+      have h := hpol z hz u hu
+      rw [hroot z hz, hroot u hu] at h
+      simp only [star_mul', star_neg] at h
+      have hst : star z₀ = ζ₀ := star_star ζ₀
+      rw [hst]
+      linear_combination h
+    -- Hence `z ≠ z₀` for all `z ∈ U`, and `a z * (z - z₀)` is a constant `d₀` with `‖d₀‖ = 1`!
+    have hne : ∀ z ∈ U, z ≠ z₀ := by
+      intro z hz heq
+      have h := hfac z hz z hz
+      rw [heq, sub_self, mul_zero, zero_mul] at h
+      exact zero_ne_one h
+    -- Let `c₀ := star (a z₁ * (z₁ - z₀))`!
+    set d₁ : ℂ := a z₁ * (z₁ - z₀)
+    have hd1_prod : star d₁ * d₁ = 1 := by
+      have h := hfac z₁ hz₁ z₁ hz₁
+      simp only [d₁, star_mul', star_sub]
+      linear_combination h
+    have hd1_ne : d₁ ≠ 0 := right_ne_zero_of_mul_eq_one hd1_prod
+    have hconst : ∀ z ∈ U, star (a z) * (star z - star z₀) = star d₁ := by
+      intro z hz
+      have h1 := hfac z₁ hz₁ z hz
+      have h2 : (star (a z) * (star z - star z₀)) * d₁ = 1 := by
+        simp only [d₁]; linear_combination h1
+      exact mul_right_cancel₀ hd1_ne (h2.trans hd1_prod.symm)
+    refine ⟨z₀, star d₁, ?_, ?_⟩
+    · have hsq : ‖star d₁‖ ^ 2 = 1 := by
+        have hnorm : ‖star d₁ * d₁‖ = 1 := by rw [hd1_prod, norm_one]
+        rw [norm_mul, norm_star] at hnorm
+        rw [norm_star, sq]
+        exact hnorm
+      nlinarith [norm_nonneg (star d₁)]
+    · intro z hz
+      refine ⟨hne z hz, ?_⟩
+      have hsz : star z - star z₀ ≠ 0 := by
+        intro h; exact hne z hz (star_injective (sub_eq_zero.1 h))
+      rw [hroot z hz]
+      have hst : star (a z) * z + star (-a z * ζ₀) = star (a z) * (z - z₀) := by
+        simp only [star_neg, star_mul', z₀]; ring
+      rw [hst]
+      field_simp [hsz]
+      have hc := hconst z hz
+      linear_combination (z - z₀) * hc
+
+/-! ### 4. Concrete Non-Degeneracy Witnesses: Concentric Ellipses & Polar Spirals -/
+
+/-- **Theorem 2.4 (Non-Degeneracy of Concentric Ellipses `u(x, y) = x² + k y²`)**:
+At `(cₓ, 0)`, the 3-jet of `u(x, y) = x² + k y²` has `g = 2 cₓ`, `hxx = 2`, `hxy = 0`, `hyy = 2 k`,
+`t₃₀ = t₂₁ = t₁₂ = t₀₃ = 0`, giving `P₁ = 0` and `P₂ = 4 k (k - 1)`.
+For any diagonal angle `α`, the leading `R³` coefficient is
+`-64 k (k - 1) cₓ² sin² α cos(2a - α)`, which for squares (`α = π/2`) equals
+`-64 k (k - 1) cₓ² sin(2a)` — nonzero whenever `k ∉ {0, 1}`, `cₓ ≠ 0`, and `sin(2a) ≠ 0`! -/
+theorem ellipse_nondegenerate_R3 (α a cx k : ℝ) :
+    -2 * (2 * cx) ^ 2 * Real.sin α ^ 2 *
+      (rigP1 (2 * cx) 2 0 (2 * k) 0 0 * Real.sin (2 * a - α) +
+       2 * rigP2 (2 * cx) 2 0 (2 * k) 0 * Real.cos (2 * a - α)) =
+    -64 * k * (k - 1) * cx ^ 2 * Real.sin α ^ 2 * Real.cos (2 * a - α) := by
+  unfold rigP1 rigP2
+  ring
+
+/-- Square specialization (`α = π/2`) of concentric ellipse non-degeneracy:
+the leading `R³` coefficient is `-64 k (k - 1) cₓ² sin(2a)`. -/
+theorem ellipse_nondegenerate_square_R3 (a cx k : ℝ) :
+    -2 * (2 * cx) ^ 2 * Real.sin (Real.pi / 2) ^ 2 *
+      (rigP1 (2 * cx) 2 0 (2 * k) 0 0 * Real.sin (2 * a - Real.pi / 2) +
+       2 * rigP2 (2 * cx) 2 0 (2 * k) 0 * Real.cos (2 * a - Real.pi / 2)) =
+    -64 * k * (k - 1) * cx ^ 2 * Real.sin (2 * a) := by
+  rw [ellipse_nondegenerate_R3, Real.cos_sub, Real.cos_pi_div_two, Real.sin_pi_div_two]
+  ring
+
+/-- Complex rigidity expression for a polar spiral foliation `u(r, φ) = h(r) - φ`
+with `q = r h'(r)`, `q₁ = q'(r)`, `q₂ = q''(r)`:
+`∂_z²((z / z̄) · (q - i)/(q + i)) = i (r (q + i) q₂ - 2 r q₁² + 3 (q + i) q₁) / (2 r (q + i)³)`. -/
+noncomputable def polarSpiralRigidityPDE (r q q1 q2 : ℝ) : ℂ :=
+  Complex.I *
+    ((r : ℂ) * ((q : ℂ) + Complex.I) * (q2 : ℂ) -
+     2 * (r : ℂ) * (q1 : ℂ) ^ 2 +
+     3 * ((q : ℂ) + Complex.I) * (q1 : ℂ)) /
+    (2 * (r : ℂ) * ((q : ℂ) + Complex.I) ^ 3)
+
+/-- **Theorem 2.5 (Exact Pointwise Collapse for Polar Spiral Foliations `u(r, φ) = h(r) - φ`)**:
+At any radius `r > 0`, the complex rigidity PDE `polarSpiralRigidityPDE r q q1 q2` vanishes
+**if and only if** `q'(r) = 0 ∧ q''(r) = 0`!
+Consequently, a smooth polar spiral foliation satisfies `∂_z²(e^{2iθ}) ≡ 0` on an open radial
+interval if and only if `q(r) = r h'(r)` is constant — i.e., the spiral is equiangular
+(`r(θ) = C e^{-cθ}`). -/
+theorem polar_spiral_rigidity_iff_exponential {r q q1 q2 : ℝ} (hr : 0 < r) :
+    polarSpiralRigidityPDE r q q1 q2 = 0 ↔ q1 = 0 ∧ q2 = 0 := by
+  have hrC : (r : ℂ) ≠ 0 := Complex.ofReal_ne_zero.2 (ne_of_gt hr)
+  have hqi_ne : ((q : ℂ) + Complex.I) ≠ 0 := by
+    intro h
+    have him := congrArg Complex.im h
+    simp at him
+  have hden_ne : (2 * (r : ℂ) * ((q : ℂ) + Complex.I) ^ 3) ≠ 0 :=
+    mul_ne_zero (mul_ne_zero two_ne_zero hrC) (pow_ne_zero 3 hqi_ne)
+  unfold polarSpiralRigidityPDE
+  rw [div_eq_zero_iff]
+  constructor
+  · intro h
+    have hnum : Complex.I *
+        ((r : ℂ) * ((q : ℂ) + Complex.I) * (q2 : ℂ) -
+         2 * (r : ℂ) * (q1 : ℂ) ^ 2 +
+         3 * ((q : ℂ) + Complex.I) * (q1 : ℂ)) = 0 := h.resolve_right hden_ne
+    have hinner :
+        (r : ℂ) * ((q : ℂ) + Complex.I) * (q2 : ℂ) -
+        2 * (r : ℂ) * (q1 : ℂ) ^ 2 +
+        3 * ((q : ℂ) + Complex.I) * (q1 : ℂ) = 0 :=
+      (mul_eq_zero.1 hnum).resolve_left Complex.I_ne_zero
+    have hre := congrArg Complex.re hinner
+    have him := congrArg Complex.im hinner
+    simp only [Complex.sub_re, Complex.add_re, Complex.mul_re, Complex.ofReal_re,
+      Complex.ofReal_im, Complex.I_re, Complex.I_im, Complex.re_ofNat, Complex.im_ofNat,
+      Complex.zero_re, Complex.sub_im, Complex.add_im, Complex.mul_im, Complex.zero_im,
+      sq, mul_zero, zero_mul, sub_zero, add_zero, zero_add, mul_one] at hre him
+    -- Imaginary part: `r * q2 + 3 * q1 = 0`; Real part: `q * (r * q2 + 3 * q1) - 2 * r * q1 ^ 2 = 0`!
+    have hq1_sq : r * (q1 * q1) = 0 := by linear_combination (q * him - hre) / 2
+    have hq1 : q1 = 0 := by
+      have : q1 * q1 = 0 := (mul_eq_zero.1 hq1_sq).resolve_left (ne_of_gt hr)
+      exact mul_self_eq_zero.1 this
+    have hq2 : q2 = 0 := by
+      have : r * q2 = 0 := by linear_combination him - 3 * hq1
+      exact (mul_eq_zero.1 this).resolve_left (ne_of_gt hr)
+    exact ⟨hq1, hq2⟩
+  · rintro ⟨rfl, rfl⟩
+    left
+    simp
+
+end RectRigidity

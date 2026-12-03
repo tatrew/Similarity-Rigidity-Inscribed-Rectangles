@@ -1,0 +1,48 @@
+import RectRigidity
+
+/-!
+# AuditAxioms: Complete Axiom Audit for `RectRigidity`
+
+Verifies that every main theorem across all five modules depends ONLY on the three standard
+Lean 4 / Mathlib axioms `[propext, Classical.choice, Quot.sound]`, with zero `sorryAx`,
+zero custom axioms, and zero `Lean.ofReduceBool`.
+-/
+
+-- Module 1: RectBasic (5 theorems)
+#print axioms RectRigidity.F_rect_rectQuadPos
+#print axioms RectRigidity.rect_parallelogram_identity
+#print axioms RectRigidity.det_rectMat_trig
+#print axioms RectRigidity.det_rectMat_similarity_obstruction
+#print axioms RectRigidity.lemma_4D_rect_contraction
+
+-- Module 2: RigidityPDE (7 theorems)
+#print axioms RectRigidity.det_walshRectMat
+#print axioms RectRigidity.det_DPsi_leading_R3
+#print axioms RectRigidity.rigidity_integrability_complex_pde
+#print axioms RectRigidity.rigidity_classification_polarized
+#print axioms RectRigidity.ellipse_nondegenerate_R3
+#print axioms RectRigidity.ellipse_nondegenerate_square_R3
+#print axioms RectRigidity.polar_spiral_rigidity_iff_exponential
+
+-- Module 3: InvertedPicket (5 theorems)
+#print axioms RectRigidity.banach_surjective_open_cube
+#print axioms RectRigidity.banach_local_inverse_lip
+#print axioms RectRigidity.lattice_hit_in_closed_cube
+#print axioms RectRigidity.inverted_4D_picket_fence
+#print axioms RectRigidity.inverted_4D_picket_fence_perturbed
+
+-- Module 4: SpiralTheorem (7 theorems)
+#print axioms RectRigidity.spiral_no_monotone_radius_rectangle
+#print axioms RectRigidity.exponential_spiral_no_rectangle_of_c_ge_one
+#print axioms RectRigidity.exponential_spiral_scaling_freeze
+#print axioms RectRigidity.subexponential_equiv_turn_ratio_one
+#print axioms RectRigidity.spiral_step1_unique_continuous_gamma
+#print axioms RectRigidity.subexponential_pigeonhole_outer_phase_growth
+#print axioms RectRigidity.nested_IVT_inscribed_rectangle_on_spiral
+
+-- Module 5: GlobalDichotomy (5 theorems)
+#print axioms RectRigidity.positive_density_ball_finite_config
+#print axioms RectRigidity.positive_area_inscribed_rectangles
+#print axioms RectRigidity.liouville_shift_exact
+#print axioms RectRigidity.closing_chord_action_bound
+#print axioms RectRigidity.winding_sup_blowup_lower_bound

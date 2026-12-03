@@ -1,0 +1,59 @@
+name: Lean 4 CI (RectRigidity)
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  build-and-audit:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: rect_lean
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install elan & pinned Lean 4 toolchain
+        run: |
+          curl https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -sSf | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> $GITHUB_PATH
+          export PATH="$HOME/.elan/bin:$PATH"
+          elan toolchain install $(cat lean-toolchain)
+
+      - name: Fetch Mathlib4 olean cache
+        run: |
+          export PATH="$HOME/.elan/bin:$PATH"
+          lake exe cache get
+
+      - name: Build RectRigidity library (autoImplicit = false)
+        run: |
+          export PATH="$HOME/.elan/bin:$PATH"
+          lake build
+
+      - name: Verify zero sorry / custom axiom / admit / native_decide / unsafe
+        run: |
+          if grep -rnE '\b(sorry|axiom|admit|native_decide|unsafe)\b' RectRigidity/ RectRigidity.lean; then
+            echo "ERROR: Forbidden token detected!"
+            exit 1
+          fi
+          echo "Static token check passed: 0 sorry, 0 axiom, 0 admit, 0 native_decide, 0 unsafe."
+
+      - name: Run complete axiom audit (29/29 theorems)
+        run: |
+          export PATH="$HOME/.elan/bin:$PATH"
+          lake env lean AuditAxioms.lean > audit.out 2>&1 || true
+          cat audit.out
+          if grep -qE "sorryAx|ofReduceBool|error:" audit.out; then
+            echo "ERROR: Unexpected axiom or Lean error in AuditAxioms.lean!"
+            exit 1
+          fi
+          COUNT=$(tr '\n' ' ' < audit.out | tr -s ' ' | grep -o "depends on axioms: \[propext, Classical.choice, Quot.sound\]" | wc -l | tr -d ' ')
+          echo "Verified clean theorems: $COUNT / 29"
+          if [ "$COUNT" -ne 29 ]; then
+            echo "ERROR: Expected 29 audited theorems, found $COUNT"
+            exit 1
+          fi

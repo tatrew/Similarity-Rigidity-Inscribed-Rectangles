@@ -1,0 +1,19 @@
+# Lean / Lake build cache
+rect_lean/.lake/
+.lake/
+
+# LaTeX auxiliary files
+*.aux
+*.log
+*.out
+*.toc
+*.fls
+*.fdb_latexmk
+*.synctex.gz
+*.bbl
+*.blg
+
+# OS / Editor
+.DS_Store
+*.swp
+*~

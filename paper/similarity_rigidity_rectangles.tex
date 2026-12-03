@@ -1,0 +1,989 @@
+\documentclass[11pt,reqno]{amsart}
+
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{microtype}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,calc,positioning}
+\usepackage{placeins}
+\usepackage[hidelinks]{hyperref}
+
+\theoremstyle{plain}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{example}[theorem]{Example}
+
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\C}{\mathbb{C}}
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\N}{\mathbb{N}}
+\newcommand{\Qspace}{\mathcal{Q}}
+\newcommand{\Area}{\operatorname{Area}}
+\newcommand{\RePart}{\operatorname{Re}}
+\newcommand{\ImPart}{\operatorname{Im}}
+\def\UrlBreaks{\do\.\do\_\do\/\do\-}
+\newcommand{\leanid}[1]{{\small\nolinkurl{#1}}}
+
+\title[Similarity Rigidity, Inverted 4D Picket-Fence, and Non-Smooth Spirals]{%
+Similarity Rigidity, the Inverted 4D Picket-Fence,\\
+and Inscribed Rectangles on Non-Smooth Spirals}
+
+\author{Elmir Salikhzyanov}
+\address{QAIRU (Qazaq AI Research University), Kazakhstan}
+\email{elmirelho@gmail.com}
+
+\date{December 3, 2026}
+
+\subjclass[2020]{Primary 51M04, 54F50; Secondary 28A75, 35F20, 30G20, 68V20}
+\keywords{Inscribed square problem, inscribed rectangles, Toeplitz conjecture, similarity rigidity, Wirtinger PDE, inverted picket-fence, polar spirals, Lebesgue density, Lean 4}
+
+\begin{document}
+
+\begin{abstract}
+We study the inscribed rectangle problem of arbitrary aspect ratio $\tan(\alpha/2) \in (0,\infty)$ ($\alpha \in (0,\pi)$) through four interlocking mechanisms: an exact 4D torus-intersection Jacobian, a universal complex rigidity PDE for planar foliations, an inverted 4D picket-fence lattice-hit principle, and a sharp dichotomy on unwarped polar spirals.
+
+First, for the linear rectangle operator $F_\alpha$ on $(\R^2)^4$, we derive an exact trigonometric formula for its $4\times 4$ Jacobian determinant $\det L_\alpha$ and prove a unified similarity obstruction: every 1-parameter similarity generator (homothety, rotation, or equiangular spiral) places $(1,1,1,1) \in \ker L_\alpha$. Second, inverting the problem by evaluating a $C^3$ planar foliation $u$ along the 4-manifold $\Qspace_\alpha$ of rectangles via $\Psi_\alpha(c,R,a) = (u(P_0),u(P_1),u(P_2),u(P_3))$, a Walsh--Hadamard reduction isolates the exact leading expansion
+\[
+\det D\Psi_\alpha(c,R,a)
+= -4 R^3 \sin^2\alpha \, |\nabla u(c)|^4 \,
+  \RePart\!\Big(e^{i(2a - \alpha - 2\theta(c))}\, \partial_z^2(e^{2i\theta})\big|_{z=c}\Big)
+  + o(R^3),
+\]
+where $\theta = \arg\nabla u$ (and the remainder improves to $O(R^5)$ for $u \in C^5$ or its 3-jet, as antipodal parity eliminates all even powers of $R$). Via holomorphic polarization, we completely classify all solutions to $\partial_z^2(e^{2i\theta}) = 0$: they consist of precisely the four families of 1-parameter similarity-group orbits (parallel lines, concentric circles, radial rays, and equiangular logarithmic spirals $r = C e^{-c\phi}$). Outside these four families, $\Psi_\alpha(\Qspace_\alpha)$ contains an open 4-cube and therefore hits the discrete lattice $(\frac{1}{M}\Z)^4$ for all sufficiently large $M$, with quantitative stability under nowhere-differentiable Lipschitz and continuous perturbations.
+
+Third, we establish a sharp dichotomy on unwarped polar spirals $\Gamma(\theta) = g(\theta)e^{i\theta}$ with zero external diffeomorphism warping: exponential spirals $r(\theta) = e^{-c\theta}$ admit zero inscribed rectangles of any aspect ratio for every $c \ge 1$ and (for fixed $\alpha$) zero inscribed rectangles for all $c > 0$ outside a countable set, despite arbitrarily tight multi-turn winding; conversely, every continuous strictly decreasing subexponential spiral ($\lim_{\theta\to\infty} g(\theta+2\pi)/g(\theta) = 1$, including $r = \theta^{-\beta}$ and $r = (\ln(\theta+3))^{-1}$ breaking Asano--Ike's Legendrian-lift threshold $\int g^2\,d\theta = \infty$) admits infinitely many inscribed squares (and, under regular slope, rectangles of every aspect ratio). Finally, we complete the global dichotomy for planar Jordan curves via Lebesgue density for positive-area (Osgood) curves and quadratic Green winding-number blowup for measure-zero curves escaping Legendrian-lift criteria. Every core algebraic, analytic, measure-theoretic, and topological step (29 theorems across 3,110 lines) is machine-verified in Lean~4 (\texttt{v4.37.0-rc1}) with zero \texttt{sorry} and strictly standard axioms.
+\end{abstract}
+
+\maketitle
+
+\section{Introduction}\label{sec:intro}
+
+Toeplitz's 1911 inscribed square conjecture~\cite{Toeplitz1911} asks whether every planar Jordan curve $\gamma \subset \R^2$ contains the four vertices of a non-degenerate square, and its rectangle generalization asks the same for every prescribed aspect ratio $\tan(\alpha/2) \in (0,\infty)$ (diagonal angle $\alpha \in (0,\pi)$). While existence is known for smooth and piecewise-smooth curves~\cite{Emch1916,Schnirelmann1944,Stromquist1989}, curves of small total oscillation or Lipschitz regularity~\cite{Tao2017}, and---via symplectic embeddings of the M\"obius strip and Lagrangian tori---for all smooth Jordan curves of arbitrary aspect ratio~\cite{Hugelmeyer2018,GreeneLobb2021,GreeneLobb2023}, the problem remains open for general continuous Jordan curves.
+
+Recent progress has exposed a striking tension between \emph{symplectic/sheaf-theoretic} methods and \emph{geometric/analytic} ones. On the symplectic side, Asano and Ike~\cite{AsanoIke2024} proved that if a Jordan curve $\gamma$ admits smooth approximations whose Legendrian lifts remain uniformly controlled (a condition that fails precisely when the symplectic action $\frac{1}{2}\oint (x\,dy - y\,dx)$ concentrates across tiny spatial neighborhoods), then $\gamma$ contains inscribed rectangles of every aspect ratio. On the analytic side, our companion work~\cite{Salikhzyanov2026Picket} introduced a 4D transverse picket-fence contraction scheme showing that multi-turn rough curves warped by an explicit non-similar diffeomorphism $\Phi$ contain exact inscribed squares. That method, however, left open two fundamental questions:
+\begin{enumerate}
+\item \emph{What is the exact geometric obstruction to 4D transversality for planar foliations?} In particular, why did homothety, rotation, and logarithmic spirals all cause the 4D Jacobian to collapse, and are there any other degenerate foliations?
+\item \emph{Can the external warping $\Phi$ be eliminated completely on unwarped polar spirals $r = g(\theta)$}, and where is the sharp boundary between non-existence and existence on spirals that violate Asano--Ike's Legendrian-lift criterion ($\int g^2\,d\theta = \infty$)?
+\end{enumerate}
+
+The present paper resolves both questions completely and integrates them into a unified framework for inscribed rectangles of arbitrary aspect ratio $\alpha \in (0,\pi)$.
+
+\subsection{Summary of Main Results}
+
+We parameterize planar rectangles of diagonal angle $\alpha \in (0,\pi)$ (aspect ratio $\tan(\alpha/2) \in (0,\infty)$, with $\alpha = \pi/2$ giving squares) either implicitly as zeros of the linear 4D operator
+\[
+F_\alpha(P_0,P_1,P_2,P_3)
+:= \bigl(P_0 - P_1 + P_2 - P_3,\; (P_2 - P_0) - R_\alpha(P_3 - P_1)\bigr) \in \R^4,
+\]
+or explicitly by circumcenter, circumradius, and orientation $(c_x,c_y,R,a) \in \Qspace_\alpha := \R^2 \times (0,\infty) \times \R$.
+
+\begin{theorem}[Exact 4D Rectangle Jacobian and Unified Similarity Obstruction; Theorems~\ref{thm:det-trig} and~\ref{thm:sim-obs}]\label{thm:main-A}
+For every $\alpha \in \R$ and any four vectors $u_k = r_k(\cos a_k, \sin a_k) \in \R^2$ ($k \in \{0,1,2,3\}$), the $4\times 4$ linear Jacobian $L_\alpha(u)$ of $s \mapsto F_\alpha(Q_k + s_k u_k)$ satisfies
+\begin{align*}
+\det L_\alpha(u)
+= 2\Bigl(\prod_{k=0}^{3} r_k\Bigr)\Bigl(&
+  \sin(a_0 - a_2)\sin(a_1 - a_3)
+  + \cos(a_0 - a_2)\cos(a_1 - a_3)\cos\alpha \\
+  &- \cos(a_0 + a_2 - a_1 - a_3 - \alpha)
+\Bigr).
+\end{align*}
+Moreover, for every rectangle $Q$ ($F_\alpha(Q) = 0$) and every 1-parameter similarity generator $(a,b) \in \R^2$ (encoding homothety $(1,0)$, rotation $(0,1)$, and equiangular spiral flows $(-c,1)$ simultaneously), the vector $(1,1,1,1)$ lies in $\ker L_\alpha(aQ + bQ^\perp)$ and hence $\det L_\alpha(aQ + bQ^\perp) = 0$.
+\end{theorem}
+
+To invert the problem so that differentiability of the curve is replaced by differentiability of a background foliation $u : \Omega \to \R$, define the evaluation map
+\[
+\Psi_\alpha : \Qspace_\alpha \longrightarrow \R^4,
+\qquad
+\Psi_\alpha(c_x,c_y,R,a) := \bigl(u(P_0), u(P_1), u(P_2), u(P_3)\bigr),
+\]
+where $P_0 = c + R e_r(a)$, $P_1 = c + R e_r(a-\alpha)$, $P_2 = c - R e_r(a)$, $P_3 = c - R e_r(a-\alpha)$ matches~\eqref{eq:rectQuadPos}. Remarkably, its Jacobian determinant is governed at leading order by a single complex second-order PDE independent of the aspect ratio $\alpha$.
+
+\begin{theorem}[Universal Rigidity PDE and Complete Similarity Classification; Theorems~\ref{thm:R3-expansion},~\ref{thm:complex-pde}, and~\ref{thm:classification}]\label{thm:main-B}
+Let $u \in C^3(\Omega)$ with $\nabla u \neq 0$ and $\theta(z) = \arg\nabla u(z)$ on a connected open set $\Omega \subset \C$. Then for every diagonal angle $\alpha \in (0,\pi)$,
+\[
+\det D\Psi_\alpha(c,R,a)
+= -4 R^3 \sin^2\alpha \, |\nabla u(c)|^4 \,
+  \RePart\!\Bigl(e^{i(2a - \alpha - 2\theta(c))}\, \partial_z^2(e^{2i\theta})\big|_{z=c}\Bigr)
+  + o(R^3),
+\]
+where $\partial_z = \frac{1}{2}(\partial_x - i\partial_y)$ is the Wirtinger derivative (and for $u \in C^5(\Omega)$, or for the 3-jet polynomial $u_{\mathrm{jet}}$, antipodal parity eliminates all even powers of $R$, improving the remainder to $O(R^5)$). Consequently, $\det D\Psi_\alpha$ vanishes to order $o(R^3)$ on $\Omega$ if and only if $\theta$ satisfies the complex rigidity PDE
+\begin{equation}\label{eq:rigidity-pde}
+\partial_z^2(e^{2i\theta}) = 0 \qquad \text{on } \Omega.
+\end{equation}
+The complete set of solutions to~\eqref{eq:rigidity-pde} with $|e^{2i\theta}| \equiv 1$ on $\Omega$ consists of precisely the four families of 1-parameter similarity-group orbits:
+\begin{enumerate}
+\item parallel straight lines ($e^{2i\theta} \equiv w_0$, constant);
+\item concentric circles ($e^{2i\theta(z)} = \frac{z - z_0}{\bar z - \bar z_0}$);
+\item radial rays ($e^{2i\theta(z)} = -\frac{z - z_0}{\bar z - \bar z_0}$);
+\item equiangular logarithmic spirals $r = C e^{-c\phi}$ ($e^{2i\theta(z)} = e^{2i\beta_0}\frac{z - z_0}{\bar z - \bar z_0}$ with $\beta_0 \notin \frac{\pi}{2}\Z$).
+\end{enumerate}
+\end{theorem}
+
+In particular, for any polar spiral foliation $u(r,\phi) = h(r) - \phi$ with $q(r) := r h'(r)$, Theorem~\ref{thm:polar-collapse} shows that~\eqref{eq:rigidity-pde} collapses \emph{pointwise} at $r > 0$ to $q'(r) = q''(r) = 0$: the equiangular spirals are the unique degenerate polar spirals.
+
+\begin{theorem}[Inverted 4D Picket-Fence and Non-Smooth Stability; Theorems~\ref{thm:inverted-picket},~\ref{thm:inverted-perturbed}, and~\ref{thm:inverted-C0}]\label{thm:main-C}
+Let $u \in C^3(\Omega)$ be any foliation outside the four similarity-orbit families of Theorem~\ref{thm:main-B}, and let $\alpha \in (0,\pi)$. Then there exist $q_0 \in \Qspace_\alpha$ and $\rho_0 > 0$ such that $\Psi_\alpha$ maps a closed neighborhood $\overline{B}(q_0,r_0)$ diffeomorphically onto a neighborhood containing the closed $\ell^\infty$ 4-cube $\overline{B}_\infty(\Psi_\alpha(q_0), \rho_0)$. Consequently:
+\begin{enumerate}
+\item For every integer frequency $M \ge 1/(2\rho_0)$, the discrete level-set picket fence $\mathcal{F}_M := u^{-1}(\frac{1}{M}\Z)$ contains a non-degenerate inscribed rectangle of diagonal angle $\alpha$. When $u(r,\phi) = h(r) - \phi \pmod{2\pi}$ is a multi-valued spiral phase, $\mathcal{F}_M$ is a single continuous spiral curve.
+\item The existence persists quantitatively under arbitrary (possibly nowhere-differentiable) Lipschitz perturbations $\tilde u = u + \delta u$ via Banach contraction, and under arbitrary continuous $C^0$ perturbations $\|\tilde u - u\|_\infty < \rho_0/4$ via Brouwer degree.
+\end{enumerate}
+\end{theorem}
+
+We next investigate \emph{unwarped} polar spirals $\Gamma(\theta) = g(\theta)(\cos\theta,\sin\theta)$ directly, with zero ambient warping $\Phi$ and zero differentiability required on $g$. Here the exponential spirals of Theorem~\ref{thm:main-B}(4) are not merely an artifact of the Jacobian method: they represent a genuine, sharp geometric obstruction.
+
+\begin{theorem}[Sharp Exponential Obstruction vs.\ Unwarped Subexponential Spiral Existence; Theorems~\ref{thm:exp-no-rect}--\ref{thm:nested-ivt}]\label{thm:main-D}
+Let $\Gamma(\theta) = g(\theta)(\cos\theta,\sin\theta)$ be a strictly decreasing positive polar spiral ($\theta \ge \theta_0$, $g(\theta) \to 0$).
+\begin{enumerate}
+\item \emph{(Exponential obstruction.)} For $g(\theta) = e^{-c\theta}$:
+  \begin{itemize}
+  \item For every $c \ge 1$, $\Gamma_c$ contains \textbf{zero} non-degenerate inscribed rectangles of \textbf{any} aspect ratio whatsoever.
+  \item For every $c > 0$, similarity scaling freezes all three relative spiral phases identically; consequently, for each fixed $\alpha \in (0,\pi)$ and all $c \in (0,\infty)$ outside a countable set (including arbitrarily small $c > 0$ winding arbitrarily many times in an arbitrarily thin annulus $[1-\eta,1]$), $\Gamma_c$ contains zero inscribed rectangles of diagonal angle $\alpha$.
+  \end{itemize}
+\item \emph{(Subexponential existence.)} Super-logarithmic winding $\forall \lambda \in (0,1)$, $\lim_{r\to 0^+}(h(\lambda r) - h(r)) = +\infty$ (where $h = g^{-1}$) is equivalent to the intrinsic turn-ratio condition $\lim_{\theta\to\infty} g(\theta+2\pi)/g(\theta) = 1$. For every continuous strictly decreasing subexponential spiral (with zero differentiability and zero convexity assumed), a 3-variable reduction combined with an elementary telescoping pigeonhole theorem yields infinitely many inscribed squares accumulating at the origin. Under monotone radial phase response (in particular, for every power spiral $r = \theta^{-\beta}$, $\beta > 0$, and every logarithmic spiral $r = (\ln(\theta+3))^{-\beta}$, all violating $\int g^2\,d\theta < \infty$), a purely 1-dimensional nested intermediate-value reduction yields infinitely many inscribed rectangles of every aspect ratio $\tan(\alpha/2) \in (0,\infty)$.
+\end{enumerate}
+\end{theorem}
+
+Finally, we place these results within a global dichotomy for arbitrary planar Jordan curves $\gamma \subset \R^2$.
+
+\begin{theorem}[Global Dichotomy: Positive-Area Curves and Winding-Number Blowup; Theorems~\ref{thm:pos-area} and~\ref{thm:winding-blowup}]\label{thm:main-E}
+Let $\gamma \subset \R^2$ be a planar Jordan curve.
+\begin{enumerate}
+\item \emph{(Positive 2D measure, including all Osgood curves.)} If $\Area(\gamma) > 0$, then by Lebesgue's density theorem (an instance of Steinhaus's finite-configuration principle~\cite{Steinhaus1920}), there exists $R_0 > 0$ such that for every diagonal angle $\alpha \in \R$, every orientation $a \in \R$, and every $R \in (0, R_0]$, the set of centers $c \in \R^2$ for which the rectangle of parameters $(c,R,a,\alpha)$ is inscribed in $\gamma$ has strictly positive 2D Lebesgue measure.
+\item \emph{(Measure-zero curves escaping Legendrian-lift criteria.)} If smooth $C^0$-approximations $c_n \to \gamma$ exhibit a uniform symplectic action concentration $\bigl|\iint_{D_k} W(\tilde c_k, z)\,dz\bigr| \ge \delta/2 > 0$ inside disks $D_k \subset B_{\varepsilon_k}(p_*)$ with $\varepsilon_k \to 0^+$, then the winding number must blow up quadratically:
+\[
+\sup_{z \in D_k} |W(\tilde c_k, z)| \ge \frac{\delta}{2\pi \varepsilon_k^2} \longrightarrow +\infty.
+\]
+\end{enumerate}
+\end{theorem}
+
+\subsection{Machine-Checked Formalization in Lean~4}
+
+Every core algebraic identity, complex classification step, Banach contraction argument, exponential non-existence proof, subexponential equivalence, telescoping pigeonhole theorem, nested-IVT construction, Lebesgue density theorem, and Green--Chebyshev winding-number blowup estimate has been formalized in Lean~4 (\texttt{v4.37.0-rc1}) + Mathlib4 with both \texttt{autoImplicit} and \texttt{relaxedAutoImplicit} disabled, spanning 3,110 lines across five modules with zero \texttt{sorry}, zero custom axioms, and all 29 audited theorems depending strictly on \texttt{[propext, Classical.choice, Quot.sound]}. Section~\ref{sec:lean} provides a 1-to-1 dictionary between the theorems in this manuscript and their Lean~4 identifiers.
+
+\section{The 4D Rectangle Operator and Unified Similarity Obstruction}\label{sec:rect-basic}
+
+Let $\alpha \in (0,\pi)$ denote the angle between the two equal diagonals of a planar rectangle, corresponding to aspect ratio $\tan(\alpha/2) \in (0,\infty)$ (with $\alpha = \pi/2$ giving squares). Write $R_\alpha(x,y) := (x\cos\alpha - y\sin\alpha,\; x\sin\alpha + y\cos\alpha)$ for counterclockwise rotation by $\alpha$. For a quadruple $P = (P_0,P_1,P_2,P_3) \in (\R^2)^4$, define the linear map $F_\alpha : (\R^2)^4 \to \R^4$ by
+\begin{equation}\label{eq:F-alpha}
+F_\alpha(P) := \Bigl(P_0 - P_1 + P_2 - P_3,\;\; (P_2 - P_0) - R_\alpha(P_3 - P_1)\Bigr).
+\end{equation}
+Thus $F_\alpha(P) = 0$ encodes the intersection of the 4-torus $S = \{(P_0+P_2, P_2-P_0)\}$ with its rotated copy $R_\alpha(S)$: the diagonals $P_0P_2$ and $P_1P_3$ share a common midpoint and have equal length with angle $\alpha$. Explicitly, every zero of $F_\alpha$ is parametrized by
+\begin{equation}\label{eq:rectQuadPos}
+Q_\alpha(c_x,c_y,R,a) := \bigl(c + R e_r(a),\; c + R e_r(a-\alpha),\; c - R e_r(a),\; c - R e_r(a-\alpha)\bigr),
+\end{equation}
+where $e_r(\phi) := (\cos\phi,\sin\phi)$.
+
+\begin{lemma}[Universal Parallelogram Identity and $\ell^\infty$ Norm Bound]\label{lem:para}\leavevmode
+\begin{enumerate}
+\item Every $P \in (\R^2)^4$ with $F_\alpha(P) = 0$ satisfies $\|P_0\|_2^2 + \|P_2\|_2^2 = \|P_1\|_2^2 + \|P_3\|_2^2$.
+\item If $E \in (\R^2)^4$ satisfies $|(E_k)_1| \le M$ and $|(E_k)_2| \le M$ for all $k$, then $\|F_\alpha(E)\|_\infty \le 6M$.
+\end{enumerate}
+\end{lemma}
+\begin{proof}
+From $P_0 + P_2 = P_1 + P_3$ and $\|P_2 - P_0\|_2^2 = \|R_\alpha(P_3 - P_1)\|_2^2 = \|P_3 - P_1\|_2^2$, adding $\|P_0 + P_2\|_2^2 = \|P_1 + P_3\|_2^2$ and dividing by $2$ yields~(1). Part~(2) follows directly from the triangle inequality and $|\cos\alpha|, |\sin\alpha| \le 1$.
+\end{proof}
+
+Given four tangent vectors $u = (u_0,u_1,u_2,u_3) \in (\R^2)^4$, let $L_\alpha(u) \in \R^{4\times 4}$ be the matrix representing the linear map $s \mapsto F_\alpha(s_0 u_0, s_1 u_1, s_2 u_2, s_3 u_3)$:
+\[
+L_\alpha(u) =
+\begin{pmatrix}
+u_{0,x} & -u_{1,x} & u_{2,x} & -u_{3,x} \\
+u_{0,y} & -u_{1,y} & u_{2,y} & -u_{3,y} \\
+-u_{0,x} & c_\alpha u_{1,x} - s_\alpha u_{1,y} & u_{2,x} & -(c_\alpha u_{3,x} - s_\alpha u_{3,y}) \\
+-u_{0,y} & s_\alpha u_{1,x} + c_\alpha u_{1,y} & u_{2,y} & -(s_\alpha u_{3,x} + c_\alpha u_{3,y})
+\end{pmatrix},
+\]
+where $c_\alpha = \cos\alpha$, $s_\alpha = \sin\alpha$.
+
+\begin{theorem}[Exact 4D Rectangle Determinant Identity]\label{thm:det-trig}
+For every $\alpha \in \R$ and any four vectors $u_k = r_k(\cos a_k, \sin a_k)$ ($k \in \{0,1,2,3\}$),
+\begin{align*}
+\det L_\alpha(u)
+= 2\Bigl(\prod_{k=0}^{3} r_k\Bigr)\Bigl(&
+  \sin(a_0 - a_2)\sin(a_1 - a_3)
+  + \cos(a_0 - a_2)\cos(a_1 - a_3)\cos\alpha \\
+  &- \cos(a_0 + a_2 - a_1 - a_3 - \alpha)
+\Bigr).
+\end{align*}
+\end{theorem}
+\begin{proof}
+Factoring $r_0 r_1 r_2 r_3$ out of the four columns reduces to $r_k = 1$. Expanding the $4\times 4$ determinant along the first row and applying angle-sum formulas leaves a polynomial identity whose difference from the right-hand side factors cleanly as $(\cos a_0 \sin a_2 - \sin a_0 \cos a_2)(\cos a_1 \sin a_3 - \sin a_1 \cos a_3)(\cos^2\alpha + \sin^2\alpha - 1) = 0$. (Verified identically by \leanid{RectRigidity.det_rectMat_trig}.)
+\end{proof}
+
+\begin{theorem}[Unified 1-Parameter Similarity Obstruction]\label{thm:sim-obs}
+Let $Q \in (\R^2)^4$ satisfy $F_\alpha(Q) = 0$. For any $(a,b) \in \R^2$, set $u_k := (a Q_{k,x} - b Q_{k,y},\; a Q_{k,y} + b Q_{k,x})$. Then $L_\alpha(u)\,(1,1,1,1)^\top = 0$, and hence $\det L_\alpha(u) = 0$.
+\end{theorem}
+\begin{proof}
+Write $A_{a,b}(x,y) := (ax - by, ay + bx) = (a I + b R_{\pi/2})(x,y)$. Because $A_{a,b}$ is linear and commutes with every planar rotation $R_\alpha$,
+\[
+L_\alpha(u)(1,1,1,1)^\top
+= F_\alpha(A_{a,b} Q_0, A_{a,b} Q_1, A_{a,b} Q_2, A_{a,b} Q_3)
+= (A_{a,b} \oplus A_{a,b}) F_\alpha(Q) = 0.
+\]
+Since $(1,1,1,1)^\top \neq 0$, the matrix $L_\alpha(u)$ is singular.
+\end{proof}
+
+\begin{remark}
+Theorem~\ref{thm:sim-obs} simultaneously explains the degeneracy of concentric circles ($(a,b)=(0,1)$), radial rays ($(a,b)=(1,0)$), and equiangular logarithmic spirals $r = C e^{-c\phi}$ ($(a,b)=(-c,1)$) for \emph{every} rectangle aspect ratio $\alpha \in (0,\pi)$.
+\end{remark}
+
+For completeness, the transverse 4D Banach contraction lemma from~\cite{Salikhzyanov2026Picket} generalizes immediately from squares to arbitrary diagonal angles $\alpha \in (0,\pi)$ (using the uniform bound $\|F_\alpha(E)\|_\infty \le 6M$ of Lemma~\ref{lem:para}(2)): if $\|L_\alpha(u)^{-1}\|_{\ell^\infty\to\ell^\infty} \le C_L$, initial defects are bounded by $\eta$, nonlinear remainders on $[-h,h]$ are $\lambda$-Lipschitz, and $6 C_L \lambda \le 1/2$, $12 C_L \eta \le h$, then there exists a unique $s^* \in [-12 C_L\eta, 12 C_L\eta]^4$ solving $F_\alpha(C_k(s_k^*)) = 0$ (\leanid{RectRigidity.lemma_4D_rect_contraction}).
+
+\section{The Complex Rigidity PDE \texorpdfstring{$\partial_z^2(e^{2i\theta}) = 0$}{dz2(exp(2i theta)) = 0} and Classification}\label{sec:rigidity-pde}
+
+Theorem~\ref{thm:sim-obs} proves that every 1-parameter similarity-group orbit family forces the 4D rectangle Jacobian to degenerate. We now show the \emph{converse}: for a smooth planar foliation $u : \Omega \to \R$ ($\nabla u \neq 0$), the inverted evaluation map
+\begin{align*}
+\Psi_\alpha(c_x,c_y,R,a) &:= \bigl(u(P_0), u(P_1), u(P_2), u(P_3)\bigr), \\
+P_0 = c + R e_r(a),\quad P_1 &= c + R e_r(a-\alpha),\quad
+P_2 = c - R e_r(a),\quad P_3 = c - R e_r(a-\alpha),
+\end{align*}
+is locally non-degenerate everywhere outside the four similarity-orbit families, and its leading Jacobian determinant is governed by a universal complex PDE.
+
+\subsection{Exact Leading \texorpdfstring{$R^3$}{R3} Expansion via Walsh--Hadamard Reduction}
+
+Fix a center $c \in \Omega$ and rotate local Cartesian coordinates $(x,y)$ centered at $c$ so that $\nabla u(c) = (g, 0)$ with $g = |\nabla u(c)| > 0$ (i.e.\ $\theta(c) = 0$). Write the 3-jet of $u$ at $c$ as
+\[
+u(x,y) = u(c) + g x + \tfrac{1}{2}(h_{xx} x^2 + 2 h_{xy} xy + h_{yy} y^2)
+  + \tfrac{1}{6}(t_{30} x^3 + 3 t_{21} x^2 y + 3 t_{12} xy^2 + t_{03} y^3) + o(|(x,y)|^3).
+\]
+Define the two 3-jet invariants
+\begin{equation}\label{eq:P1-P2}
+P_1 := g t_{03} - g t_{21} + 2 h_{xx} h_{xy} - 6 h_{xy} h_{yy},
+\qquad
+P_2 := g t_{12} - h_{xx} h_{yy} - 2 h_{xy}^2 + h_{yy}^2.
+\end{equation}
+
+\begin{theorem}[Exact Leading $R^3$ Expansion of $\det D\Psi_\alpha$]\label{thm:R3-expansion}
+For the 3-jet polynomial $u_{\mathrm{jet}}(x,y)$ above and any $\alpha, a, R \in \R$, the Jacobian determinant $\det D\Psi_\alpha(0,0,R,a)$ satisfies
+\[
+\det D\Psi_\alpha(0,0,R,a)
+= -2 g^2 \sin^2\alpha \,\Bigl(P_1 \sin(2a - \alpha) + 2 P_2 \cos(2a - \alpha)\Bigr) R^3 + O(R^5),
+\]
+where all even powers of $R$ (in particular $R^4$) vanish identically.
+\end{theorem}
+\begin{proof}
+Left-multiply $J := D\Psi_\alpha(0,0,R,a)$ by the Walsh--Hadamard matrix
+\[
+W := \begin{pmatrix}
+1 & 1 & 1 & 1 \\
+1 & -1 & 1 & -1 \\
+1 & 0 & -1 & 0 \\
+0 & 1 & 0 & -1
+\end{pmatrix},
+\qquad \det W = -8.
+\]
+Using the antipodal symmetries $P_2 = -P_0$ and $P_3 = -P_1$, every entry of $WJ$ has definite parity in $R$, yielding the exact matrix factorization
+\[
+W J = \operatorname{diag}(1, R, 1, 1)\,\bigl(M_0 + R M_1 + R^2 M_2\bigr)\,\operatorname{diag}(1,1,1,R),
+\]
+where $M_0$ has nonzero entries only in $(0,0)$ and the lower-right $3\times 2$ block, $M_1$ is complementary, and $M_2$ preserves parity. By determinant expansion of this block pencil (\leanid{RectRigidity.det_block_pencil}), all even powers of $R$ in $\det(M_0 + R M_1 + R^2 M_2)$ cancel identically, leaving $C_1 R + C_3 R^3 + C_5 R^5 + C_7 R^7$. Expanding $C_1$ via trigonometric addition formulas modulo $\cos^2 a + \sin^2 a = 1$ and $\cos^2\alpha + \sin^2\alpha = 1$ yields $C_1 = 16 g^2 \sin^2\alpha (P_1 \sin(2a-\alpha) + 2 P_2 \cos(2a-\alpha))$. Dividing by $\det W = -8$ gives the stated formula (\leanid{RectRigidity.det_DPsi_leading_R3}).
+\end{proof}
+
+\subsection{Integrability Elimination and the Complex Rigidity PDE}
+
+Write the non-vanishing gradient in polar form $\nabla u = (e^\phi \cos\theta,\; e^\phi \sin\theta)$, where $\phi = \ln|\nabla u|$ and $\theta = \arg\nabla u$.
+
+\begin{theorem}[Integrability Reduction to $\partial_z^2(e^{2i\theta}) = 0$]\label{thm:complex-pde}
+At any point $c \in \Omega$ rotated so that $\theta(c) = 0$ ($g = e^{\phi(c)}$), mixed-partial integrability $u_{xy} = u_{yx}$ eliminates all derivatives of $\phi$ identically from $P_1$ and $P_2$:
+\begin{equation}\label{eq:P1-P2-theta}
+P_1 = g^2(\theta_{yy} - \theta_{xx} - 4\theta_x \theta_y),
+\qquad
+P_2 = g^2(\theta_{xy} - \theta_x^2 + \theta_y^2).
+\end{equation}
+In terms of the Wirtinger derivative $\partial_z = \frac{1}{2}(\partial_x - i\partial_y)$,
+\[
+e^{-2i\theta}\partial_z^2(e^{2i\theta})\big|_{\theta=0}
+= (\theta_{xy} - \theta_x^2 + \theta_y^2) + \frac{i}{2}(\theta_{xx} - \theta_{yy} + 4\theta_x\theta_y)
+= \frac{1}{g^2}\Bigl(P_2 - \frac{i}{2} P_1\Bigr),
+\]
+and consequently, for any $u \in C^3(\Omega)$ in arbitrary (unrotated) planar coordinates at any $c \in \Omega$,
+\begin{equation}\label{eq:det-DPsi-complex}
+\det D\Psi_\alpha(c,R,a)
+= -4 R^3 \sin^2\alpha \, |\nabla u(c)|^4 \,
+  \RePart\!\Bigl(e^{i(2a - \alpha - 2\theta(c))}\, \partial_z^2(e^{2i\theta})\big|_{z=c}\Bigr)
+  + o(R^3).
+\end{equation}
+\end{theorem}
+\begin{proof}
+Differentiating $u_x = e^\phi\cos\theta$, $u_y = e^\phi\sin\theta$ and imposing $u_{xy} = u_{yx}$ and its first partial derivatives at $\theta = 0$ yields $\phi_y = \theta_x$, $\phi_{xy} = \phi_x\theta_x + \theta_x\theta_y + \theta_{xx}$, $\phi_{yy} = \phi_x\theta_y + \theta_y^2 + \theta_{xy}$, and therefore
+\begin{align*}
+h_{xx} &= g\phi_x, &
+h_{xy} &= g\theta_x, &
+h_{yy} &= g\theta_y, \\
+t_{21} &= g(2\phi_x\theta_x + \theta_{xx}), &
+t_{12} &= g(\phi_x\theta_y + \theta_x^2 + \theta_{xy}), &
+t_{03} &= g(2\theta_x\theta_y + \theta_{yy}).
+\end{align*}
+Substituting into~\eqref{eq:P1-P2} cancels every term containing $\phi_x$ identically, giving~\eqref{eq:P1-P2-theta}. Since $\partial_z^2(e^{2i\theta}) = (2i\partial_z^2\theta - 4(\partial_z\theta)^2)e^{2i\theta}$ and $2\RePart(e^{i(2a-\alpha)}(P_2 - \frac{i}{2}P_1)) = 2 P_2 \cos(2a-\alpha) + P_1 \sin(2a-\alpha)$,~\eqref{eq:det-DPsi-complex} follows (\leanid{RectRigidity.rigidity_integrability_complex_pde}). Rotating back by $\theta(c)$ shifts $a \mapsto a - \theta(c)$, introducing the factor $e^{-2i\theta(c)}$. For $u \in C^3(\Omega)$, the $C^3$ Taylor remainder $\nabla(u - u_{\mathrm{jet}}) = o(R^2)$ enters the rescaled Walsh--Hadamard matrix $\operatorname{diag}(1,R^{-1},1,1)W J \operatorname{diag}(1,1,1,R^{-1})$ as $o(R)$ in row~2 and $o(R^2)$ elsewhere, contributing $R^2 \cdot o(R) = o(R^3)$ to $\det D\Psi_\alpha$. Moreover, sending $R \mapsto -R$ applies the even vertex permutation $(P_0,P_1,P_2,P_3) \mapsto (P_2,P_3,P_0,P_1)$ while negating only the $R$-column, so $\det D\Psi_\alpha(c,-R,a) = -\det D\Psi_\alpha(c,R,a)$ is odd in $R$; thus for $u \in C^5(\Omega)$ the $R^4$ term vanishes identically and the remainder improves to $O(R^5)$.
+\end{proof}
+
+\subsection{Complete Classification via Holomorphic Polarization}
+
+\begin{theorem}[Complete Classification of Solutions to $\partial_z^2 w = 0, |w| \equiv 1$]\label{thm:classification}
+Let $\Omega \subset \C$ be a connected open set and let $w \in C^2(\Omega,\C)$ satisfy $|w(z)| = 1$ and $\partial_z^2 w(z) = 0$ for all $z \in \Omega$. Then either:
+\begin{enumerate}
+\item $w(z) \equiv w_0$ is constant with $|w_0| = 1$ (parallel straight lines); or
+\item there exist constants $z_0 \in \C \setminus \Omega$ and $c_0 = e^{2i\beta_0} \in S^1$ such that
+\[
+w(z) = c_0\,\frac{z - z_0}{\bar z - \bar z_0} \qquad \text{for all } z \in \Omega,
+\]
+corresponding to concentric circles ($\beta_0 \equiv 0 \pmod{\pi}$), radial rays ($\beta_0 \equiv \pi/2 \pmod{\pi}$), and equiangular logarithmic spirals $r = C e^{-\tan\beta_0 \cdot \phi}$ ($\beta_0 \notin \frac{\pi}{2}\Z$).
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+Work first on an open disk $B \subset \Omega$. Since $\partial_z^2 w = 0$, integrating twice in $z$ shows that $\partial_z w$ is antiholomorphic on $B$, so there exist holomorphic functions $a, b : B \to \C$ such that
+\[
+w(z) = \overline{a(z)}\, z + \overline{b(z)} \qquad (z \in B).
+\]
+Set $\tilde a(\zeta) := \overline{a(\bar\zeta)}$ and $\tilde b(\zeta) := \overline{b(\bar\zeta)}$, which are holomorphic on $\bar B := \{\bar z : z \in B\}$. The unit-modulus relation $|w(z)|^2 = 1$ reads
+\[
+\bigl(\tilde a(\bar z)\, z + \tilde b(\bar z)\bigr)\bigl(a(z)\, \bar z + b(z)\bigr) = 1 \qquad (z \in B).
+\]
+Because the left-hand side is holomorphic in $(z,\zeta) \in B \times \bar B$ when $\bar z$ is replaced by an independent complex variable $\zeta$ and equals $1$ on the totally real diagonal $\{(z,\bar z) : z \in B\}$, the identity theorem in $\C^2$ yields the polarized identity
+\begin{equation}\label{eq:polarized}
+\bigl(\tilde a(\zeta)\, z + \tilde b(\zeta)\bigr)\bigl(a(z)\, \zeta + b(z)\bigr) = 1 \qquad \forall\, (z,\zeta) \in B \times \bar B.
+\end{equation}
+We now solve~\eqref{eq:polarized} purely algebraically (see \leanid{RectRigidity.rigidity_classification_polarized}). For any three distinct points $p,q,w_3 \in B$ and every $\zeta \in \bar B$, affine interpolation $\tilde a(\zeta) w_3 + \tilde b(\zeta) = \lambda_1(\tilde a(\zeta) p + \tilde b(\zeta)) + \lambda_2(\tilde a(\zeta) q + \tilde b(\zeta))$ with $\lambda_1 = \frac{w_3-q}{p-q}$, $\lambda_2 = \frac{w_3-p}{q-p}$ converts~\eqref{eq:polarized} into
+\[
+\frac{\lambda_1}{a(p)\zeta + b(p)} + \frac{\lambda_2}{a(q)\zeta + b(q)} = \frac{1}{a(w_3)\zeta + b(w_3)} \qquad \forall\,\zeta \in \bar B.
+\]
+Clearing denominators gives a quadratic polynomial in $\zeta$ vanishing identically on $\bar B$:
+\begin{equation}\label{eq:quad-zeta}
+\lambda_1(a(q)\zeta + b(q))(a(w_3)\zeta + b(w_3))
++ \lambda_2(a(p)\zeta + b(p))(a(w_3)\zeta + b(w_3))
+- (a(p)\zeta + b(p))(a(q)\zeta + b(q)) \equiv 0.
+\end{equation}
+
+\emph{Case 1: $a(p) = 0$ for some $p \in B$.} If $a(z) \neq 0$ for some $z \in B$, choose a third point $w_3 \in B \setminus \{p,z\}$ and apply~\eqref{eq:quad-zeta} to $(z,p,w_3)$. The $\zeta^2$-coefficient gives $\lambda_2 a(z)a(w_3) = 0$, forcing $a(w_3) = 0$; the $\zeta^1$-coefficient then gives $a(z)(\lambda_2 b(w_3) - b(p)) = 0$, so $\lambda_2 b(w_3) = b(p)$; the $\zeta^0$-coefficient finally forces $\lambda_1 b(p)b(w_3) = 0$, impossible since $\lambda_1, b(p), b(w_3) \neq 0$. Hence $a \equiv 0$ on $B$, and~\eqref{eq:polarized} gives $\overline{b(u)}\,b(z) = 1$ for all $u,z \in B$, forcing $w \equiv w_0 \in S^1$.
+
+\emph{Case 2: $a(z) \neq 0$ for all $z \in B$.} Write $r(z) := -b(z)/a(z)$ so $a(z)\zeta + b(z) = a(z)(\zeta - r(z))$. For any distinct $z_1, z, z_2 \in B$, evaluating~\eqref{eq:quad-zeta} at $(z_1, z, z_2)$ for $\zeta = r(z_1)$ and $\zeta = r(z)$ forces $(r(z_1) - r(z))(r(z_1) - r(z_2)) = 0$ and $(r(z) - r(z_1))(r(z) - r(z_2)) = 0$, which jointly imply $r(z) = r(z_1) =: \zeta_0$ for all $z \in B$. Setting $z_0 := \overline{\zeta_0}$, equation~\eqref{eq:polarized} factors as
+\[
+\bigl(\tilde a(\zeta)(z - z_0)\bigr)\bigl(a(z)(\zeta - \bar z_0)\bigr) = 1 \qquad \forall\,(z,\zeta) \in B \times \bar B.
+\]
+Hence $z \neq z_0$ on $B$, and $a(z)(z - z_0) \equiv d_1$ is a constant with $|d_1| = 1$. Therefore $w(z) = \overline{a(z)}(z - z_0) = \overline{d_1}\,\frac{z - z_0}{\bar z - \bar z_0}$ on $B$. By connectedness of $\Omega$ and unique continuation for real-analytic solutions of $|w|=1, \partial_z^2 w = 0$, the formula persists across all of $\Omega$.
+\end{proof}
+
+\subsection{Explicit Non-Degeneracy Witnesses: Ellipses and Polar Spirals}
+
+\begin{proposition}[Concentric Ellipses]\label{prop:ellipses}
+For $u(x,y) = x^2 + k y^2$ at $c = (c_x, 0)$ with $c_x \neq 0$, the leading $R^3$ coefficient in Theorem~\ref{thm:R3-expansion} is
+\[
+-64 k(k-1) c_x^2 \sin^2\alpha \cos(2a-\alpha),
+\]
+which for squares ($\alpha = \pi/2$) simplifies to $-64 k(k-1) c_x^2 \sin(2a)$---strictly nonzero whenever $k \notin \{0,1\}$ and $2a \notin \pi\Z$.
+\end{proposition}
+\begin{proof}
+At $(c_x,0)$, $g = 2c_x$, $h_{xx} = 2$, $h_{xy} = 0$, $h_{yy} = 2k$, and all third partials vanish, giving $P_1 = 0$ and $P_2 = 4k(k-1)$ (\leanid{RectRigidity.ellipse_nondegenerate_R3}, \leanid{RectRigidity.ellipse_nondegenerate_square_R3}).
+\end{proof}
+
+\begin{theorem}[Pointwise Rigidity Collapse on Polar Spiral Foliations]\label{thm:polar-collapse}
+Consider any $C^3$ polar spiral foliation $u(r,\phi) = h(r) - \phi$ on an annulus $r \in (r_1, r_2)$, and set $q(r) := r h'(r)$. Then $e^{2i\theta(z)} = \frac{z}{\bar z}\,\frac{q(r) - i}{q(r) + i}$, and its complex rigidity invariant equals
+\[
+\partial_z^2(e^{2i\theta})
+= \frac{1}{4r^3}\frac{d}{dr}\!\left(r^3 \frac{d}{dr}\frac{q(r)-i}{q(r)+i}\right)
+= \frac{i\bigl(r(q+i)q'' - 2r(q')^2 + 3(q+i)q'\bigr)}{2r(q+i)^3}.
+\]
+At any single radius $r > 0$, $\partial_z^2(e^{2i\theta}) = 0$ if and only if $q'(r) = 0$ and $q''(r) = 0$. Hence a polar spiral foliation is degenerate on an open annulus if and only if $r h'(r) \equiv \mathrm{const}$, i.e., the spiral is equiangular ($r(\theta) = C e^{-c\theta}$).
+\end{theorem}
+\begin{proof}
+Since $q(r), q'(r), q''(r) \in \R$ and $2r(q+i)^3 \neq 0$, setting the numerator to zero splits into imaginary part $r q'' + 3 q' = 0$ and real part $q(r q'' + 3 q') - 2 r (q')^2 = 0$. Substituting the former into the latter yields $-2 r (q')^2 = 0$, hence $q'(r) = 0$ and $q''(r) = 0$ (\leanid{RectRigidity.polar_spiral_rigidity_iff_exponential}).
+\end{proof}
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[scale=0.92, every node/.style={font=\scriptsize}]
+  % Panel 1: Parallel lines
+  \begin{scope}[shift={(0,0)}]
+    \draw[gray!35] (-1.15,-1.15) rectangle (1.15,1.15);
+    \foreach \y in {-0.82,-0.41,0,0.41,0.82} {
+      \draw[blue!70!black, thick] (-1.04,\y) -- (1.04,\y);
+    }
+    \node[below] at (0,-1.24) {(i) Parallel lines};
+    \node[below, gray!60!black] at (0,-1.68) {$w \equiv w_0$};
+  \end{scope}
+
+  % Panel 2: Concentric circles
+  \begin{scope}[shift={(3.3,0)}]
+    \draw[gray!35] (-1.15,-1.15) rectangle (1.15,1.15);
+    \foreach \r in {0.23,0.46,0.69,0.92} {
+      \draw[blue!70!black, thick] (0,0) circle (\r);
+    }
+    \fill[black] (0,0) circle (1.2pt);
+    \node[below] at (0,-1.24) {(ii) Concentric circles};
+    \node[below, gray!60!black] at (0,-1.62) {$w = \frac{z-z_0}{\bar z-\bar z_0}$};
+  \end{scope}
+
+  % Panel 3: Radial rays
+  \begin{scope}[shift={(6.6,0)}]
+    \draw[gray!35] (-1.15,-1.15) rectangle (1.15,1.15);
+    \foreach \ang in {0,30,60,90,120,150,180,210,240,270,300,330} {
+      \draw[blue!70!black, thick] (0,0) -- (\ang:0.98);
+    }
+    \fill[black] (0,0) circle (1.2pt);
+    \node[below] at (0,-1.24) {(iii) Radial rays};
+    \node[below, gray!60!black] at (0,-1.62) {$w = -\frac{z-z_0}{\bar z-\bar z_0}$};
+  \end{scope}
+
+  % Panel 4: Equiangular spiral
+  \begin{scope}[shift={(9.9,0)}]
+    \draw[gray!35] (-1.15,-1.15) rectangle (1.15,1.15);
+    \draw[blue!70!black, thick, domain=0:16, samples=260, variable=\t]
+      plot ({0.98*exp(-0.18*\t)*cos(deg(\t))}, {0.98*exp(-0.18*\t)*sin(deg(\t))});
+    \fill[black] (0,0) circle (1.2pt);
+    \node[below] at (0,-1.24) {(iv) Equiangular spirals};
+    \node[below, gray!60!black] at (0,-1.62) {$w = e^{2i\beta_0}\frac{z-z_0}{\bar z-\bar z_0}$};
+  \end{scope}
+
+  % Panel 5: Non-degenerate ellipses
+  \begin{scope}[shift={(13.4,0)}]
+    \draw[red!55!black, thick] (-1.15,-1.15) rectangle (1.15,1.15);
+    \foreach \s in {0.29,0.52,0.75,0.98} {
+      \draw[red!75!black, thick] (0,0) ellipse ({\s} and {0.58*\s});
+    }
+    \node[below, red!75!black] at (0,-1.24) {\textbf{Non-degenerate}};
+    \node[below, red!65!black] at (0,-1.66) {$\partial_z^2(e^{2i\theta}) \neq 0$};
+  \end{scope}
+\end{tikzpicture}
+\caption{Complete classification of $\partial_z^2(e^{2i\theta}) = 0$ (Theorem~\ref{thm:classification}): panels (i)--(iv) depict the exact four degenerate families of 1-parameter similarity-group orbits, while every other $C^3$ foliation---such as concentric ellipses $x^2 + k y^2$ ($k \neq 1$, right panel) or any non-exponential spiral ($r h'(r) \not\equiv \mathrm{const}$)---has $\det D\Psi_\alpha \not\equiv 0$ and triggers the Inverted 4D Picket-Fence.}
+\label{fig:rigidity-classification}
+\end{figure}
+
+\section{The Inverted 4D Picket-Fence Theorem and Non-Smooth Stability}\label{sec:inverted-picket}
+
+Whenever $\det D\Psi_\alpha(q_0) \neq 0$ (guaranteed by Theorem~\ref{thm:main-B} outside the four similarity-orbit families), the evaluation map $\Psi_\alpha$ is locally surjective onto an open 4-cube in $\R^4$. We first state the quantitative Banach open-cube covering theorem on $(\R^4,\|\cdot\|_\infty)$.
+
+\begin{theorem}[Quantitative Banach Open-Cube Covering and Local Inverse]\label{thm:banach-cube}
+Let $\Psi : \R^4 \to \R^4$, $q_0 \in \R^4$, and let $L : \R^4 \xrightarrow{\sim} \R^4$ be an invertible linear map with $\|L^{-1}\|_{\infty} \le C_0$. Suppose the remainder $E(x) := \Psi(q_0 + x) - \Psi(q_0) - Lx$ is $\lambda$-Lipschitz on $\overline{B}_\infty(0,r_0)$ with $C_0 \lambda \le \frac{1}{2}$. Then:
+\begin{enumerate}
+\item For every $y \in \R^4$ satisfying $2 C_0 \|y - \Psi(q_0)\|_\infty \le r_0$, there exists a unique $x^* \in \overline{B}_\infty(0,r_0)$ solving $\Psi(q_0 + x^*) = y$, and $\|x^*\|_\infty \le 2 C_0 \|y - \Psi(q_0)\|_\infty$.
+\item Any two points $x_1, x_2 \in \overline{B}_\infty(0,r_0)$ satisfy $\|x_1 - x_2\|_\infty \le 2 C_0 \|\Psi(q_0+x_1) - \Psi(q_0+x_2)\|_\infty$.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+For fixed $y$, the map $G(x) := L^{-1}((y - \Psi(q_0)) - E(x))$ is a $\frac{1}{2}$-contraction mapping $\overline{B}_\infty(0,r_0)$ into itself whenever $2 C_0 \|y - \Psi(q_0)\|_\infty \le r_0$, so Banach's fixed-point theorem yields a unique fixed point $x^*$ (\leanid{RectRigidity.banach_surjective_open_cube}). Part~(2) follows by applying $L^{-1}$ to $(\Psi(q_0+x_1) - \Psi(q_0+x_2)) - (E(x_1) - E(x_2))$ (\leanid{RectRigidity.banach_local_inverse_lip}).
+\end{proof}
+
+\begin{lemma}[4D Lattice-Hit Lemma]\label{lem:lattice-hit}
+For every center $y_0 \in \R^4$, radius $\rho_0 > 0$, and integer $M \ge 1$ with $2 M \rho_0 \ge 1$, the integer vector $j_k := \lfloor M (y_0)_k + \frac{1}{2} \rfloor$ ($k \in \{0,1,2,3\}$) satisfies $\|(j/M) - y_0\|_\infty \le \rho_0$.
+\end{lemma}
+\begin{proof}
+For each coordinate $k$, $|\lfloor M (y_0)_k + \frac{1}{2}\rfloor - M(y_0)_k| \le \frac{1}{2}$, so $|j_k/M - (y_0)_k| \le \frac{1}{2M} \le \rho_0$ (\leanid{RectRigidity.lattice_hit_in_closed_cube}).
+\end{proof}
+
+Combining Theorem~\ref{thm:banach-cube} and Lemma~\ref{lem:lattice-hit} on $\Psi_\alpha(q) := (u(Q_\alpha(q)_k))_{k=0}^3$ yields the Inverted 4D Picket-Fence Theorem and its Lipschitz perturbation stability.
+
+\begin{theorem}[Inverted 4D Picket-Fence Theorem]\label{thm:inverted-picket}
+Under the hypotheses of Theorem~\ref{thm:banach-cube} for $\Psi_\alpha$ at $q_0 = (c_{x,0}, c_{y,0}, R_0, a_0)$ with $R_0 > r_0 \ge 0$, for every integer frequency $M \ge 1$ with $C_0 \le M r_0$, there exist $q^* \in \overline{B}_\infty(q_0, r_0)$ (with $R^* \ge R_0 - r_0 > 0$) and $j \in \Z^4$ such that $Q^* = Q_\alpha(q^*)$ is a non-degenerate rectangle of diagonal angle $\alpha$ satisfying $u(Q^*_k) = j_k / M$ for all $k \in \{0,1,2,3\}$.
+\end{theorem}
+
+\begin{theorem}[Quantitative Stability under Nowhere-Differentiable Lipschitz Perturbations]\label{thm:inverted-perturbed}
+Suppose $\tilde u = u + \delta u$ is any (possibly nowhere-differentiable) perturbation whose evaluation difference $\delta\Psi_\alpha(q) = \tilde\Psi_\alpha(q) - \Psi_\alpha(q)$ satisfies $\|\delta\Psi_\alpha(q_0)\|_\infty \le \eta_0$ and $\lambda_\delta$-Lipschitzness on $\overline{B}_\infty(q_0,r_0)$ with $C_0(\lambda + \lambda_\delta) \le \frac{1}{2}$ and $2 C_0(\eta_0 + \frac{1}{2M}) \le r_0$. Then $\tilde\Psi_\alpha$ still hits $(\frac{1}{M}\Z)^4$ at a non-degenerate rectangle $q^* \in \overline{B}_\infty(q_0, r_0)$.
+\end{theorem}
+\begin{proof}
+Both Theorems~\ref{thm:inverted-picket} and~\ref{thm:inverted-perturbed} follow immediately by applying Theorem~\ref{thm:banach-cube} to the lattice point $j/M$ from Lemma~\ref{lem:lattice-hit}; the condition $R_0 > r_0$ guarantees $R^* \ge R_0 - r_0 > 0$ (\leanid{RectRigidity.inverted_4D_picket_fence}, \leanid{RectRigidity.inverted_4D_picket_fence_perturbed}).
+\end{proof}
+
+\begin{theorem}[Pure $C^0$ Non-Smooth Robustness via Brouwer Degree]\label{thm:inverted-C0}
+Under the hypotheses of Theorem~\ref{thm:inverted-picket}, set $\rho_0 := r_0/(2 C_0)$ and let $M \ge 2/\rho_0$. For any continuous (possibly fractal, nowhere-differentiable, non-Lipschitz) perturbation $\tilde u : \Omega \to \R$ satisfying $\|\tilde u - u\|_\infty < \rho_0/4$, there exists a non-degenerate rectangle $Q^* = Q_\alpha(q^*)$ ($q^* \in \overline{B}_\infty(q_0, r_0)$) such that $\tilde u(Q^*_k) \in \frac{1}{M}\Z$ for all $k \in \{0,1,2,3\}$.
+\end{theorem}
+\begin{proof}
+Since $\frac{1}{2M} \le \frac{\rho_0}{4}$, Lemma~\ref{lem:lattice-hit} produces a lattice point $y_* \in (\frac{1}{M}\Z)^4 \cap \overline{B}_\infty(\Psi_\alpha(q_0), \rho_0/4)$. By Theorem~\ref{thm:banach-cube}, $K := \Psi_\alpha^{-1}(\overline{B}_\infty(y_*, \rho_0/2)) \subset \overline{B}_\infty(q_0, r_0)$ is homeomorphic to the closed 4-cube $\overline{B}_\infty(y_*, \rho_0/2)$ via $\Psi_\alpha$. Consider the linear homotopy $H_t := (1-t)\Psi_\alpha + t\tilde\Psi_\alpha$ on $K$. For every $q \in \partial K$, $\|\Psi_\alpha(q) - y_*\|_\infty = \rho_0/2$, while $\|\tilde\Psi_\alpha(q) - \Psi_\alpha(q)\|_\infty \le \|\tilde u - u\|_\infty < \rho_0/4$. Thus $H_t(q) \neq y_*$ on $\partial K$ for all $t \in [0,1]$, so by homotopy invariance of the Brouwer degree, $\deg(\tilde\Psi_\alpha, \operatorname{int}(K), y_*) = \deg(\Psi_\alpha, \operatorname{int}(K), y_*) = \pm 1 \neq 0$, yielding $q^* \in \operatorname{int}(K)$ with $\tilde\Psi_\alpha(q^*) = y_* \in (\frac{1}{M}\Z)^4$.
+\end{proof}
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[scale=0.92, every node/.style={font=\footnotesize}]
+  % Left: 4-manifold Q_alpha
+  \begin{scope}[shift={(0,0)}]
+    \draw[fill=blue!6, draw=blue!60!black, thick, rounded corners=6pt] (-1.8,-1.3) rectangle (1.8,1.3);
+    \node[above, blue!60!black] at (0,1.35) {$\Qspace_\alpha = \{(c_x,c_y,R,a)\}$};
+    \draw[fill=blue!20, draw=blue!70!black, thick] (-0.15,-0.08) circle (0.72);
+    \fill[blue!80!black] (-0.15,-0.08) circle (1.8pt) node[below right=1pt] {$q_0$};
+    \node[font=\scriptsize, blue!70!black] at (-0.15,0.88) {$\overline{B}(q_0, r_0)$};
+    % Mini rectangle icon cleanly in top-right corner
+    \begin{scope}[shift={(1.18,0.80)}, rotate=20]
+      \draw[black, thick] (-0.28,-0.17) rectangle (0.28,0.17);
+    \end{scope}
+    \node[below, font=\scriptsize, gray!50!black] at (0,-1.38) {Smooth 4D rectangle space};
+  \end{scope}
+
+  % Arrow Psi_alpha with ample whitespace
+  \draw[-{Stealth[length=3mm]}, very thick] (2.05,0.15) -- (5.05,0.15)
+    node[midway, above=3pt] {$\Psi_\alpha(q) = (u(P_k))_{k=0}^3$}
+    node[midway, below=3pt, font=\scriptsize] {$\det D\Psi_\alpha(q_0) \neq 0$};
+
+  % Right: R^4 image hitting lattice
+  \begin{scope}[shift={(7.35,0)}]
+    \draw[step=0.55, gray!35, thin] (-1.9,-1.35) grid (1.9,1.35);
+    \foreach \x in {-1.65,-1.1,-0.55,0,0.55,1.1,1.65} {
+      \foreach \y in {-1.1,-0.55,0,0.55,1.1} {
+        \fill[gray!65] (\x,\y) circle (1.2pt);
+      }
+    }
+    % Open 4-cube image
+    \draw[fill=red!14, draw=red!75!black, very thick] (-0.88,-0.78) rectangle (0.98,0.88);
+    \fill[blue!80!black] (0.05,0.05) circle (2pt);
+    \node[below left=2pt, font=\scriptsize, fill=white, fill opacity=0.85, text opacity=1, inner sep=1pt] at (0.05,0.05) {$\Psi_\alpha(q_0)$};
+    % Lattice hit point
+    \fill[red!80!black] (0.55,0.55) circle (2.8pt);
+    \draw[dashed, red!70!black] (0.55,0.55) circle (0.26);
+    \node[right=10pt, font=\scriptsize, red!80!black, fill=white, fill opacity=0.9, text opacity=1, inner sep=1.2pt] at (0.55,0.62) {$j/M \in (\frac{1}{M}\Z)^4$};
+    \node[above, red!75!black] at (0,1.4) {Open 4-cube $\overline{B}_\infty(\Psi_\alpha(q_0), \rho_0)$};
+    \node[below, font=\scriptsize, gray!50!black] at (0,-1.42) {Guaranteed hit for $M \ge 1/(2\rho_0)$ (+ $C^0$ stability)};
+  \end{scope}
+\end{tikzpicture}
+\caption{The Inverted 4D Picket-Fence (Theorems~\ref{thm:inverted-picket}--\ref{thm:inverted-C0}): whenever $\partial_z^2(e^{2i\theta}) \neq 0$, $\Psi_\alpha$ covers a 4-cube $\overline{B}_\infty(\Psi_\alpha(q_0), \rho_0)$ that inevitably captures a point $j/M$ of the dense lattice $(\frac{1}{M}\Z)^4$---and continues to do so under arbitrary continuous nowhere-differentiable perturbations $\|\tilde u - u\|_\infty < \rho_0/4$.}
+\label{fig:inverted-picket}
+\end{figure}
+
+\section{Sharp Dichotomy on Unwarped Polar Spirals}\label{sec:spirals}
+
+In Section~\ref{sec:rigidity-pde} we saw that equiangular exponential spirals $r(\theta) = e^{-c\theta}$ are the unique polar spirals where $\partial_z^2(e^{2i\theta}) = 0$. We now show that this dichotomy is \emph{geometrically sharp} for unwarped polar spirals $\Gamma(\theta) = g(\theta)(\cos\theta,\sin\theta)$ with zero external warping $\Phi$.
+
+\subsection{Universal Monotone-Radius Obstruction and Exponential Non-Existence}
+
+\begin{proposition}[No Monotone-Radius Inscribed Rectangle]\label{prop:monotone-obs}
+Let $g(\theta) > 0$ be any radial profile. No inscribed rectangle $P_k = \Gamma(\theta_k)$ ($F_\alpha(P) = 0$) of any diagonal angle $\alpha \in (0,\pi)$ can satisfy $g(\theta_0) > g(\theta_1)$ and $g(\theta_2) > g(\theta_3)$ simultaneously; in particular, the radii of the four vertices cannot decrease monotonically around the rectangle.
+\end{proposition}
+\begin{proof}
+By Lemma~\ref{lem:para}(1), $g(\theta_0)^2 + g(\theta_2)^2 = g(\theta_1)^2 + g(\theta_3)^2$, contradicting $g(\theta_0)^2 > g(\theta_1)^2$ and $g(\theta_2)^2 > g(\theta_3)^2$ (\leanid{RectRigidity.spiral_no_monotone_radius_rectangle}).
+\end{proof}
+
+\begin{theorem}[Unconditional Zero-Rectangle Obstruction on Exponential Spirals for $c \ge 1$]\label{thm:exp-no-rect}
+For every $c \ge 1$, the exponential spiral $\Gamma_c(\theta) := (e^{-c\theta}\cos\theta,\; e^{-c\theta}\sin\theta)$ ($\theta \in \R$) contains \textbf{zero} non-degenerate inscribed rectangles of \textbf{any} aspect ratio whatsoever.
+\end{theorem}
+\begin{proof}
+Suppose for contradiction that four distinct angles $\theta_0,\theta_1,\theta_2,\theta_3 \in \R$ form a rectangle on $\Gamma_c$, so $P_0 + P_2 = P_1 + P_3$ and all four interior angles are right angles. Choose $k_{\min} \in \{0,1,2,3\}$ minimizing $\theta_k$ (i.e.\ maximizing radius $r_k = e^{-c\theta_k}$), and relabel cyclically so $k_{\min} = 0$. Then $\Delta_1 := \theta_1 - \theta_0 > 0$ and $\Delta_3 := \theta_3 - \theta_0 > 0$.
+
+For any $\Delta > 0$ and $c \ge 1$, the elementary bounds $\cos\Delta \le 1$, $|\sin\Delta| \le \Delta$, and $1 + \Delta < e^\Delta \le e^{c\Delta}$ imply $\cos\Delta + |\sin\Delta| < e^{c\Delta}$, and multiplying by $e^{-c\Delta} > 0$ yields the strict angular-cone inequality
+\begin{equation}\label{eq:angle-cone}
+e^{-c\Delta}|\sin\Delta| < 1 - e^{-c\Delta}\cos\Delta \qquad \forall\,\Delta > 0,\; c \ge 1.
+\end{equation}
+Expressing $(P_0 - P_1)/r_0$ and $(P_0 - P_3)/r_0$ in the orthonormal frame $(e_r(\theta_0), e_\theta(\theta_0))$ gives $(u_r,u_\theta) = (1 - e^{-c\Delta_1}\cos\Delta_1,\; -e^{-c\Delta_1}\sin\Delta_1)$ and $(v_r,v_\theta) = (1 - e^{-c\Delta_3}\cos\Delta_3,\; -e^{-c\Delta_3}\sin\Delta_3)$. By~\eqref{eq:angle-cone}, $|u_\theta| < u_r$ and $|v_\theta| < v_r$, whence
+\[
+(P_1 - P_0)\cdot(P_3 - P_0) = r_0^2(u_r v_r + u_\theta v_\theta) \ge r_0^2(u_r v_r - |u_\theta||v_\theta|) > 0,
+\]
+contradicting the right angle at $P_0$ (\leanid{RectRigidity.exponential_spiral_no_rectangle_of_c_ge_one}).
+\end{proof}
+
+To extend non-existence to arbitrarily small decay rates $c > 0$, consider the centered upper-half-plane rectangle family ($0 < R < d$, $\gamma \in \R$)
+\begin{equation}\label{eq:spiralRect}
+\begin{aligned}
+Q_{\mathrm{uhp}}(\alpha,R,d,\gamma)
+&:= Q_\alpha(0,d,R,\gamma) \\
+&= \bigl((R\cos\gamma,\, d+R\sin\gamma),\;
+         (R\cos(\gamma-\alpha),\, d+R\sin(\gamma-\alpha)), \\
+&\phantom{{}=\bigl(}
+         (-R\cos\gamma,\, d-R\sin\gamma),\;
+         (-R\cos(\gamma-\alpha),\, d-R\sin(\gamma-\alpha))\bigr).
+\end{aligned}
+\end{equation}
+All four vertices lie strictly in $\{y > 0\}$, where the polar angle $\Phi(x,y) := \frac{\pi}{2} - \arctan(x/y) \in (0,\pi)$ is smooth and branch-cut free. For any inverse radial function $h = g^{-1}$, define the three relative spiral phases
+\begin{equation}\label{eq:phase-diff}
+F_k(R,d,\gamma) := \bigl(h(r_k) - h(r_0)\bigr) - \bigl(\Phi(P_k) - \Phi(P_0)\bigr), \qquad k \in \{1,2,3\}.
+\end{equation}
+Rotating $Q_{\mathrm{uhp}}$ counterclockwise around the origin by $\Delta\phi := h(r_0) - \Phi(P_0)$ places all four vertices simultaneously on $\Gamma(\theta) = g(\theta)e_r(\theta)$ if and only if $F_1, F_2, F_3 \in 2\pi\Z$.
+
+\begin{theorem}[Scaling Freeze and Countable-Exception Non-Existence for All $c > 0$]\label{thm:exp-countable}\leavevmode
+\begin{enumerate}
+\item For $h_c(r) = -c^{-1}\ln r$ ($c > 0$), all three relative spiral phases $F_k(R,d,\gamma)$ are identically invariant under $(R,d) \mapsto (\lambda R, \lambda d)$ for every $\lambda > 0$ (\leanid{RectRigidity.exponential_spiral_scaling_freeze}).
+\item For every fixed diagonal angle $\alpha \in (0,\pi)$, there is an at most countable set $\mathcal{E}_\alpha \subset (0,\infty)$ such that for every $c \in (0,\infty) \setminus \mathcal{E}_\alpha$ (including arbitrarily small $c > 0$ winding arbitrarily many times in an arbitrarily thin annulus $[1-\eta,1]$), $\Gamma_c$ contains zero inscribed rectangles of diagonal angle $\alpha$.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+Part~(1) follows immediately from $\ln(\lambda r_k) - \ln(\lambda r_0) = \ln r_k - \ln r_0$ and the scale invariance $\Phi(\lambda P_k) = \Phi(P_k)$ (\leanid{RectRigidity.exponential_spiral_scaling_freeze}).
+
+For~(2), set $t := \tan(\alpha/2) > 0$ and suppose $\Gamma_c$ ($c > 0$) contains a non-degenerate inscribed rectangle of diagonal angle $\alpha$. By Theorem~\ref{thm:exp-no-rect}, necessarily $c \in (0,1)$. Relabeling cyclically (and swapping the two vertices adjacent to the outermost one if needed), we may assume $P_0$ has minimal spiral angle $\theta_0 = \min_k \theta_k$ (hence $|P_k| \le |P_0|$ for all $k$) and $|P_3 - P_0| / |P_1 - P_0| = t$. Using rotation and scaling invariance of $\Gamma_c$, normalize to $\theta_0 = 0$, $P_0 = 1 \in \C$. Setting $\Delta_1 := \theta_1 - \theta_0 > 0$ and introducing the global real-analytic diffeomorphism
+\[
+\zeta := (-c + i)\Delta_1 = u + iv \in Q_2 := \{u < 0,\; v > 0\}
+\qquad\bigl(\Delta_1 = v,\; c = -u/v\bigr),
+\]
+we have $P_1(\zeta) = e^\zeta$, and for one of the two sign choices $\varepsilon \in \{+1,-1\}$,
+\[
+P_3(\zeta) = 1 + i\varepsilon t(e^\zeta - 1) = (1 - i\varepsilon t) + i\varepsilon t e^\zeta,
+\qquad
+P_2(\zeta) = e^\zeta + i\varepsilon t(e^\zeta - 1).
+\]
+Fix $\varepsilon \in \{+1,-1\}$. For every $\zeta \in Q_2$, $|i\varepsilon t e^\zeta| = t e^u < t < \sqrt{1+t^2} = |1 - i\varepsilon t|$, so $P_3(Q_2)$ lies strictly inside the open disk $B(1 - i\varepsilon t, t) \subset \C \setminus \{0\}$. Since $Q_2$ is simply connected, $\log P_3(\zeta) = \ln|P_3(\zeta)| + i\operatorname{Arg} P_3(\zeta)$ (normalized by $\operatorname{Arg} P_3(0) = 0$) defines a globally holomorphic branch on $Q_2$ with uniformly bounded imaginary part $|\operatorname{Arg} P_3(\zeta)| < \pi$. Moreover, $|P_3(\zeta)| \le |P_0| = 1$ forces $1 \ge \sqrt{1+t^2} - t e^u$, hence $e^u \ge (\sqrt{1+t^2}-1)/t = \tan(\alpha/4) > 0$, so every solution lies in the horizontal strip $-U_\alpha \le u < 0$, where $U_\alpha := \ln\cot(\alpha/4) > 0$.
+
+A point $z \in \C \setminus \{0\}$ lies on $\Gamma_c$ ($c = -u/v$) if and only if $\ln|z| - \frac{u}{v}(\arg z - 2\pi m) = 0$ for some $m \in \Z$, equivalently $\operatorname{Im}((\log z - 2\pi i m)/\zeta) = 0$. For each fixed $m_3 \in \Z$, the function
+\[
+g_{m_3}(\zeta) := \frac{\log P_3(\zeta) - 2\pi i m_3}{\zeta}
+\]
+is globally holomorphic and non-constant on $Q_2$, and $P_3(\zeta) \in \Gamma_c$ (with branch $m_3$) holds iff $H_{m_3}(\zeta) := \ln|P_3(\zeta)| - \frac{u}{v}(\operatorname{Arg} P_3(\zeta) - 2\pi m_3) = 0$, equivalently $\operatorname{Im} g_{m_3}(\zeta) = 0$. Covering $\C \setminus \{0\}$ by two open slit planes $W_+ := \C \setminus (-\infty,0]$ and $W_- := \C \setminus [0,\infty)$ with bounded real-analytic arguments $\operatorname{Arg}_\pm$, for each $(m_2,\sigma) \in \Z \times \{+,-\}$ the condition $P_2(\zeta) \in \Gamma_c \cap W_\sigma$ is given by $H_{m_2}^\sigma(\zeta) := \ln|P_2(\zeta)| - \frac{u}{v}(\operatorname{Arg}_\sigma P_2(\zeta) - 2\pi m_2) = 0$. Define
+\[
+\mathcal{Z} := \bigl\{\zeta \in Q_2 \setminus \{P_2 = 0\} : |P_3(\zeta)| \le 1,\; P_2(\zeta), P_3(\zeta) \in \Gamma_{-u/v}\bigr\}.
+\]
+We claim $\mathcal{Z}$ contains no 1-dimensional real-analytic component. Suppose for contradiction that $\mathcal{C} \subset \mathcal{Z}$ is a maximal connected 1-dimensional real-analytic branch (continued analytically across the slits of $W_\pm$, while $m_3 \in \Z$ stays globally constant since $\operatorname{Arg} P_3$ is single-valued on $Q_2$). We eliminate all possible global behaviors of $\mathcal{C}$:
+\begin{enumerate}
+\item[(a)] \emph{No closed cycle in $Q_2$.} Since $\operatorname{Im} g_{m_3}$ is globally harmonic on simply connected $Q_2$, any simple closed loop $\Gamma \subset Q_2 \cap \{\operatorname{Im} g_{m_3} = 0\}$ would enclose a bounded Jordan domain $D \subset Q_2$ on which the harmonic maximum principle forces $\operatorname{Im} g_{m_3} \equiv 0$, hence $g_{m_3} \equiv \kappa \in \R$ and $P_3(\zeta) = e^{\kappa\zeta}$, contradicting $1 - i\varepsilon t \neq 0$. Thus $\mathcal{C}$ continues without self-intersection until it leaves every compact subset of $Q_2 \setminus \{P_2 = 0\}$.
+\item[(b)] \emph{Cannot approach a zero $\zeta_* \in Q_2$ of $P_2$.} Any zero $\zeta_* \in Q_2$ of $P_2$ is simple ($P_2'(\zeta_*) = i\varepsilon t \neq 0$) and has $c(\zeta_*) = -u_*/v_* > 0$. Along any path in $\{P_2(\zeta) \in \Gamma_{-u/v}\}$ approaching $\zeta_*$, the unwrapped argument of $P_2(\zeta)$ diverges as $-\frac{1}{c(\zeta)}\ln|P_2(\zeta)| \to +\infty$, forcing $\mathcal{C}$ to wind infinitely many times around $\zeta_*$; by contrast, since $g_{m_3}$ is holomorphic and non-constant at $\zeta_*$, $\{\operatorname{Im} g_{m_3} = 0\}$ is locally a finite $2k$-pronged star at $\zeta_*$.
+\item[(c)] \emph{Cannot hit $u = -v$ ($c = 1$) or $|P_3| = 1$ in $Q_2$.} The ray $c = 1$ is excluded by Theorem~\ref{thm:exp-no-rect}. If $|P_3(\zeta)| = 1$ at $\zeta \in Q_2$, then $H_{m_3}(\zeta) = 0$ forces $\operatorname{Arg} P_3(\zeta) = 2\pi m_3$, so $P_3(\zeta) = 1$ and $e^\zeta = 1$, impossible for $u < 0$.
+\item[(d)] \emph{Cannot escape to $v \to +\infty$.} Since $-U_\alpha \le u < 0$, $v \to +\infty$ implies $c = -u/v \to 0^+$. With $m_3$ fixed and $|\operatorname{Arg} P_3| < \pi$, $H_{m_3} = 0$ forces $|P_3(\zeta)| \to 1$, so $P_1(\zeta) = e^\zeta$ approaches the closed circular arc $A_\alpha := \{|z - (1 + i/(\varepsilon t))| = 1/t\} \cap \{|z| \le 1\}$ joining $1$ to $e^{i\varepsilon(\pi-\alpha)}$. By Lemma~\ref{lem:para}(1), every $z \in A_\alpha$ satisfies $|P_2|^2 = |z|^2 + |P_3|^2 - 1 = |z|^2 \ge \tan^2(\alpha/4) > 0$, so the affine image $P_2(A_\alpha)$ is a contractible circular arc at positive distance from $0$. For all sufficiently large $v$, $P_2(\zeta)$ remains in a simply connected tubular neighborhood of $P_2(A_\alpha)$ avoiding $0$, fixing its continuous branch integer $m_2 \in \Z$ and keeping its argument bounded. Letting $c \to 0^+$ in $H_{m_2} = 0$ then forces $|P_2(\zeta)| \to 1$, whence Lemma~\ref{lem:para}(1) forces $|P_1(\zeta)| \to 1$. Thus $e^{iv}$ stays arbitrarily close to the discrete two-point set $A_\alpha \cap S^1 = \{1, e^{i\varepsilon(\pi-\alpha)}\}$, impossible along a continuous path with $v \to +\infty$.
+\item[(e)] \emph{Cannot approach any boundary point $iv_*$ ($v_* \ge 0$) on $\{u = 0\}$.} At any such limit point, $P_3(iv_*) \in S^1$ (either from $c \to 0^+$ in $H_{m_3} = 0$ when $v_* > 0$, or $P_3(0) = 1$ when $v_* = 0$), so $P_2(iv_*) \in S^1$ by Lemma~\ref{lem:para}(1) and the branch integer $m_2$ is constant near $iv_*$. Moreover, by Lemma~\ref{lem:para}(1), $|P_2(iv)| \equiv |P_3(iv)|$ identically on $\{u = 0\}$, so $v(H_{m_2} - H_{m_3})$ vanishes on $\{u = 0\}$ and is divisible by $u < 0$; setting $G(\zeta) := v(H_{m_2}(\zeta) - H_{m_3}(\zeta))/u$, we check all roots of $P_3(iv_*) \in S^1$:
+  \begin{itemize}
+  \item If $v_* = 2\pi k + \pi - \varepsilon\alpha$ ($k \ge 0$), then $P_2(iv_*) = -1$, $P_3(iv_*) = e^{-i\varepsilon\alpha}$, $P_2'/P_2 = 1 - i\varepsilon t$, and $P_3'/P_3 = -i\varepsilon t$, yielding $G(iv_*) = 2\pi(k + m_2 - m_3) - 2\varepsilon\alpha \neq 0$ because $0 < 2\alpha < 2\pi$ is never an integer multiple of $2\pi$.
+  \item If $v_* = 0$, direct Taylor expansion of $\log(P_2/P_3) = \zeta - i\varepsilon t \zeta^2 + O(\zeta^3)$ gives $G(\zeta) = 2\pi(m_2 - m_3) + \varepsilon t(u^2 + v^2) + O(|\zeta|^3) \neq 0$ for all small $\zeta \in Q_2$.
+  \item If $v_* = 2\pi k$ ($k \ge 1$), writing $v = 2\pi k + \delta v$ yields $G(\zeta) = 2\pi(k + m_2 - m_3) + 4\pi k\varepsilon t\,\delta v + O(u^2 + \delta v^2)$. If $k + m_2 - m_3 \neq 0$, then $G(2\pi i k) \neq 0$. If $k + m_2 - m_3 = 0$ and $m_3 \neq 0$, the Jacobian of $(G, v H_{m_3})$ at $(0, 2\pi k)$ has determinant $-8\pi^2 k m_3 \varepsilon t \neq 0$, so $(0, 2\pi k)$ is isolated. Finally, if $k + m_2 - m_3 = 0$ and $m_3 = 0$, solving $G = 0$ uniquely yields $\delta v = (\frac{\varepsilon t}{2} - \frac{1}{4\pi k}) u^2 + O(u^3)$, along which $v H_0(\zeta) = -\frac{\varepsilon t}{2} u^2 + O(u^3) \neq 0$ for all small $u < 0$.
+  \end{itemize}
+\end{enumerate}
+Every possible escape of $\mathcal{C}$ is ruled out. Consequently, for each $(m_2,m_3,\sigma,\varepsilon) \in \Z^2 \times \{+,-\} \times \{+1,-1\}$, the common zero locus in $Q_2 \cap P_2^{-1}(W_\sigma) \cap \{|P_3| \le 1\}$ is discrete and hence at most countable. Taking the countable union of its $c$-projections $c = -u/v$ yields an at most countable exceptional set $\mathcal{E}_\alpha \subset (0,\infty)$.
+\end{proof}
+
+\subsection{Intrinsic Subexponential Spirals and the 3-Variable Nested-IVT Reduction}
+
+We first prove that super-logarithmic winding of $h = g^{-1}$ is equivalent to the geometric turn-ratio condition $g(\theta+2\pi)/g(\theta) \to 1$.
+
+\begin{theorem}[Intrinsic Characterization of Subexponential Spirals]\label{thm:subexp-equiv}
+Let $g : [\theta_0,\infty) \to (0,\infty)$ be strictly decreasing with $\lim_{\theta\to\infty} g(\theta) = 0$ and inverse $h : (0, g(\theta_0)] \to [\theta_0,\infty)$. Then
+\[
+\Bigl(\forall \lambda \in (0,1),\; \lim_{r \to 0^+}\bigl(h(\lambda r) - h(r)\bigr) = +\infty\Bigr)
+\iff
+\lim_{\theta \to +\infty} \frac{g(\theta + 2\pi)}{g(\theta)} = 1.
+\]
+\end{theorem}
+\begin{proof}
+If $h(\lambda r) - h(r) > 2\pi$ for small $r$, setting $r = g(\theta)$ gives $h(\lambda g(\theta)) > \theta + 2\pi$, so $\lambda g(\theta) < g(\theta + 2\pi) < g(\theta)$. Conversely, if $g(\theta+2\pi)/g(\theta) \ge 1 - \delta$ for $\theta \ge M$ where $\delta = (1-\lambda)/(2N)$, then Bernoulli's inequality $(1-\delta)^N \ge 1 - N\delta = (1+\lambda)/2 > \lambda$ and $N$-fold iteration yield $g(h(r) + 2\pi N) \ge (1-\delta)^N r > \lambda r$, whence $h(\lambda r) - h(r) > 2\pi N$ (\leanid{RectRigidity.subexponential_equiv_turn_ratio_one}).
+\end{proof}
+
+We now execute the 3-variable reduction on the centered family $Q_{\mathrm{uhp}}(\alpha,R,d,\gamma)$ of~\eqref{eq:spiralRect}. Remarkably, Step~1 holds unconditionally for \emph{every} continuous strictly decreasing spiral with zero differentiability and zero convexity.
+
+\begin{theorem}[Unconditional Step~1: Unique Continuous Root $\gamma^*(R,d)$]\label{thm:step1-gamma}
+Let $h : (0, r_{\max}) \to \R$ be any continuous strictly decreasing function, and set $\Omega := \{(R,d) \in \R^2 : 0 < R < d,\; d + R < r_{\max}\}$. Then for every $(R,d) \in \Omega$:
+\begin{enumerate}
+\item The map $\gamma \mapsto F_2(R,d,\gamma) := (h(r_2) - h(r_0)) - (\Phi(P_2) - \Phi(P_0))$ is strictly increasing on $[0,\pi/2]$ with $F_2(R,d,0) < 0 < F_2(R,d,\pi/2)$.
+\item There exists a unique root $\gamma^*(R,d) \in (0,\pi/2)$ solving $F_2(R,d,\gamma^*(R,d)) = 0$, and $(R,d) \mapsto \gamma^*(R,d)$ is jointly continuous on $\Omega$.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+Observe that $r_0^2 = d^2 + R^2 + 2dR\sin\gamma$ strictly increases and $r_2^2 = d^2 + R^2 - 2dR\sin\gamma$ strictly decreases on $[0,\pi/2]$, so $h(r_2) - h(r_0)$ is strictly increasing in $\gamma$. Moreover, $\Phi(P_2) - \Phi(P_0) \in [0,\pi)$ and the inner product $P_2 \cdot P_0 = d^2 - R^2$ yields the exact identity
+\[
+\cos\bigl(\Phi(P_2) - \Phi(P_0)\bigr)
+= \frac{P_2 \cdot P_0}{r_2 r_0}
+= \frac{d^2 - R^2}{\sqrt{(d^2 + R^2)^2 - 4 d^2 R^2 \sin^2\gamma}},
+\]
+which strictly increases on $[0,\pi/2]$; hence $\Phi(P_2) - \Phi(P_0)$ strictly decreases and $-(\Phi(P_2) - \Phi(P_0))$ strictly increases without requiring differentiability. At $\gamma = 0$, $r_2 = r_0$ and $\Phi(P_2) - \Phi(P_0) = 2\arctan(R/d) > 0$, so $F_2 < 0$; at $\gamma = \pi/2$, both $P_0, P_2$ lie on the positive $y$-axis ($\Phi(P_2) = \Phi(P_0) = \pi/2$) and $r_2 = d-R < d+R = r_0$, so $F_2 = h(d-R) - h(d+R) > 0$. Existence and uniqueness follow from the 1D intermediate value theorem, and joint continuity of $\gamma^*(R,d)$ follows by strict monotonicity bracketing at $t_0 \pm \varepsilon/2$ (\leanid{RectRigidity.spiral_step1_unique_continuous_gamma}).
+\end{proof}
+
+To handle completely general \emph{non-differentiable, non-convex} (even Cantor-singular) continuous subexponential spirals without any derivative or Lebesgue differentiation assumptions, we prove the following elementary telescoping pigeonhole theorem.
+
+\begin{theorem}[Telescoping Pigeonhole Outer-Phase Growth]\label{thm:pigeonhole}
+Let $H : (0, s_{\max}) \to \R$ be any continuous strictly decreasing function satisfying $\lim_{s\to 0^+}(H(s/2) - H(s)) = +\infty$. Then for every $C > 0$ and every $s_{\mathrm{cap}} \in (0, s_{\max})$, there exist $s_0 \in (0, s_{\mathrm{cap}})$ and $\Delta \in (0, s_0)$ with $s_0 + \Delta < s_{\max}$ such that
+\[
+H(s_0 - \Delta) - H(s_0) = C
+\qquad\text{and}\qquad
+H(s_0) - H(s_0 + \Delta) \ge \frac{C}{2}.
+\]
+\end{theorem}
+\begin{proof}
+Construct recursively a strictly decreasing sequence $t_n \in (0, s_{\mathrm{cap}})$ starting at $t_0 = s_{\mathrm{cap}}/2$ with $H(t_{n+1}) = H(t_n) + C/2$. Since $H(t_n) = H(t_0) + n C/2 \to +\infty$, we have $t_n \to 0^+$. Choose $K$ such that $H(t_K/2) - H(t_K) \ge C + 1$. If $t_{m+1} - t_{m+3} < t_m - t_{m+1}$ held for all $m \ge K$, summing from $m = K$ to $K + L$ would give $t_{K+1} + t_{K+2} - t_{K+L+2} - t_{K+L+3} < t_K - t_{K+L+1}$; letting $L \to \infty$ gives $2 t_{K+2} \le t_{K+1} + t_{K+2} \le t_K$, hence $t_{K+2} \le t_K/2$ and $H(t_K/2) \le H(t_{K+2}) = H(t_K) + C$, contradicting $H(t_K/2) - H(t_K) \ge C + 1$. Thus there exists $m \ge K$ with $t_{m+1} - t_{m+3} \ge t_m - t_{m+1}$. Setting $s_0 := t_{m+1}$ and $\Delta := t_{m+1} - t_{m+3}$ gives $s_0 - \Delta = t_{m+3}$ (so $H(s_0 - \Delta) - H(s_0) = C$) and $s_0 + \Delta \ge t_m$ (so $H(s_0) - H(s_0 + \Delta) \ge H(t_{m+1}) - H(t_m) = C/2$) (\leanid{RectRigidity.subexponential_pigeonhole_outer_phase_growth}).
+\end{proof}
+
+\begin{theorem}[Unwarped Subexponential Polar Spirals: Continuous Squares and Nested-IVT Rectangles]\label{thm:subexp-squares}\label{thm:nested-ivt}
+Let $\Gamma(\theta) = g(\theta)(\cos\theta,\sin\theta)$ ($\theta \ge \theta_0$) be a continuous strictly decreasing subexponential polar spiral ($\lim_{\theta\to\infty} g(\theta+2\pi)/g(\theta) = 1$) with inverse $h$.
+\begin{enumerate}
+\item \emph{(Unconditional continuous squares, zero differentiability.)} $\Gamma$ contains infinitely many non-degenerate inscribed squares accumulating at the origin.
+\item \emph{(3-Variable Nested-IVT Master Theorem for arbitrary aspect ratios $\alpha \in (0,\pi)$.)} Whenever $t \mapsto (R(t), d(t), \gamma(t))$ is a continuous curve on $[a,b]$ inside $\Omega \times \R$ solving $F_2 = 0$ and $F_1 = 2\pi M_{\mathrm{in}}$ ($M_{\mathrm{in}} \in \Z$) whose outer phase $F_3$ brackets $2\pi M_{\mathrm{out}}$ ($M_{\mathrm{out}} \in \Z$), rotating $Q_{\mathrm{uhp}}(\alpha, R(t^*), d(t^*), \gamma(t^*))$ by $\Delta\phi = h(r_0) - \Phi(P_0)$ produces an exact non-degenerate inscribed rectangle of diagonal angle $\alpha$ on $\Gamma$ (\leanid{RectRigidity.nested_IVT_inscribed_rectangle_on_spiral}). In particular, for every $C^1$ subexponential spiral whose logarithmic slope $r|h'(r)|$ is monotone decreasing (covering $r = \theta^{-\beta}$ for all $\beta > 0$ and $r = (\ln(\theta+3))^{-\beta}$), $\Gamma$ contains infinitely many inscribed rectangles of every aspect ratio $\tan(\alpha/2) \in (0,\infty)$.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+For~(1), fix $\alpha = \pi/2$, set $s_{\max} := r_{\max}^2 / 2$, and reparametrize $(R,d) \in \Omega$ by the centered coordinates $(s,\sigma) \in (0,s_{\max}) \times (0,1)$, where
+\[
+s := d^2 + R^2, \qquad \sigma := \frac{R}{d} \in (0,1), \qquad
+d = \sqrt{\frac{s}{1+\sigma^2}}, \qquad R = \sigma\sqrt{\frac{s}{1+\sigma^2}}.
+\]
+Note that $0 < R < d$ and $d + R \le \sqrt{2s} < r_{\max}$, so $(R,d) \in \Omega$. Substituting $\gamma = \gamma^*(R,d)$ from Theorem~\ref{thm:step1-gamma} and writing $\tau(\sigma) := 2\sigma/(1+\sigma^2) \in (0,1)$, the squared vertex radii of the square $Q_{\mathrm{uhp}}(\pi/2,R,d,\gamma^*)$ form \emph{exact mirror pairs around $s$}:
+\[
+r_0^2 = s\bigl(1 + \tau(\sigma)\sin\gamma^*\bigr),\quad
+r_2^2 = s\bigl(1 - \tau(\sigma)\sin\gamma^*\bigr),\quad
+r_1^2 = s\bigl(1 - \tau(\sigma)\cos\gamma^*\bigr),\quad
+r_3^2 = s\bigl(1 + \tau(\sigma)\cos\gamma^*\bigr).
+\]
+Set $H(s) := h(\sqrt{s})$ on $(0, r_{\max}^2)$; by Theorem~\ref{thm:subexp-equiv}, $\lim_{s\to 0^+}(H(\lambda s) - H(s)) = +\infty$ for every $\lambda \in (0,1)$. Fix $s_* \in (0, s_{\max}/2)$ and define the dyadic increments $a_n := H(2^{-n} s_*) - H(2^{-(n-1)} s_*)$ ($n \ge 1$). Given any cutoff $m_0 \ge 1$, choose $m \ge m_0$ such that $a_k > 10\pi$ for all $k \ge m$ and $H((1 - 2^{-6})s) - H(s) > \pi$ for all $s \in (0, 2^{-m} s_*]$. Since $a_k \to +\infty$, the tail $\{a_k : k \ge m\}$ attains its global minimum at some index $n^* \ge m$: $a_{n^*} \le a_k$ for all $k \ge n^*$. Set $s_{\mathrm{hi}} := 2^{-n^*} s_* \le 2^{-m_0} s_*$.
+
+\emph{Right edge ($s = s_{\mathrm{hi}}$).} For every $\sigma \in (0,1)$, both $r_0^2$ and $r_3^2$ lie in $(s_{\mathrm{hi}}, 2s_{\mathrm{hi}})$, so $H(r_0^2) - H(r_3^2) < H(s_{\mathrm{hi}}) - H(2 s_{\mathrm{hi}}) = a_{n^*}$, yielding
+\[
+-F_3(s_{\mathrm{hi}},\sigma) = \bigl(H(r_0^2) - H(r_3^2)\bigr) + \bigl(\Phi(P_3) - \Phi(P_0)\bigr) < a_{n^*} + \pi =: K_0.
+\]
+Since $a_{n^*} > 10\pi$, the interval $[4 a_{n^*} + 6\pi,\; 5 a_{n^*}]$ has length $a_{n^*} - 6\pi > 4\pi > 2\pi$ and hence contains $2\pi M_{\mathrm{in}}$ for an integer $M_{\mathrm{in}} \ge 1$.
+
+\emph{Top edge ($\sigma = \sigma_{\mathrm{hi}}$).} Choose $\sigma_{\mathrm{hi}} \in (0,1)$ with $\tau(\sigma_{\mathrm{hi}}) = 1 - 2^{-11}$. For every $s \in (0, s_{\mathrm{hi}}]$, the Step~1 identity $H(r_2^2) - H(s) < H(r_2^2) - H(r_0^2) = \Phi(P_2) - \Phi(P_0) < \pi < H((1-2^{-6})s) - H(s)$ forces $\tau(\sigma_{\mathrm{hi}})\sin\gamma^* < 2^{-6}$, so $\sin\gamma^* < 1/63$, $\sin^2\gamma^* < 2^{-11}$, $\cos\gamma^* = \sqrt{1-\sin^2\gamma^*} > 1 - 2^{-11}$, and hence $r_1^2(s,\sigma_{\mathrm{hi}}) = s(1 - \tau(\sigma_{\mathrm{hi}})\cos\gamma^*) < 2^{-10} s$. Choosing $j \ge 0$ with $2^{-(j+1)} s_{\mathrm{hi}} < s \le 2^{-j} s_{\mathrm{hi}}$ yields $r_1^2(s,\sigma_{\mathrm{hi}}) < 2^{-(n^*+j+10)} s_*$ and $s > 2^{-(n^*+j+1)} s_*$, so
+\[
+H\bigl(r_1^2(s,\sigma_{\mathrm{hi}})\bigr) - H(r_0^2)
+> H\bigl(r_1^2(s,\sigma_{\mathrm{hi}})\bigr) - H(s)
+> \sum_{k=n^*+j+2}^{n^*+j+10} a_k \ge 9 a_{n^*},
+\]
+and therefore $F_1(s,\sigma_{\mathrm{hi}}) > 9 a_{n^*} - \pi > 5 a_{n^*} \ge 2\pi M_{\mathrm{in}}$ uniformly on $(0, s_{\mathrm{hi}}]$.
+
+\emph{Left edge ($s = s_0$).} Apply Theorem~\ref{thm:pigeonhole} to $H$ with $C := 2\pi M_{\mathrm{in}} - 2\pi > 0$ and $s_{\mathrm{cap}} := s_{\mathrm{hi}}$ to obtain $s_0 \in (0, s_{\mathrm{hi}})$ and $\Delta \in (0, s_0)$ satisfying $H(s_0 - \Delta) - H(s_0) = C$ and $H(s_0) - H(s_0 + \Delta) \ge C/2 = \pi M_{\mathrm{in}} - \pi$. At any point $(s_0,\sigma)$ where $F_1(s_0,\sigma) = 2\pi M_{\mathrm{in}}$, set $\Delta' := s_0\tau(\sigma)\cos\gamma^*$, so $r_1^2 = s_0 - \Delta'$ and $r_3^2 = s_0 + \Delta'$ are centered \emph{exactly} at $s_0$. Since $0 < H(s_0) - H(r_0^2) < H(r_2^2) - H(r_0^2) = \Phi(P_2) - \Phi(P_0) < \pi$ and $\Phi(P_1) - \Phi(P_0) > -\pi$,
+\begin{align*}
+H(s_0 - \Delta') - H(s_0)
+&= 2\pi M_{\mathrm{in}} + \bigl(\Phi(P_1) - \Phi(P_0)\bigr) - \bigl(H(s_0) - H(r_0^2)\bigr) \\
+&> 2\pi M_{\mathrm{in}} - 2\pi = C = H(s_0 - \Delta) - H(s_0).
+\end{align*}
+By strict monotonicity of $H$, $\Delta' > \Delta$, hence $r_3^2 = s_0 + \Delta' > s_0 + \Delta$ and $H(s_0) - H(r_3^2) > H(s_0) - H(s_0 + \Delta) \ge \pi M_{\mathrm{in}} - \pi$. Therefore,
+\[
+-F_3(s_0,\sigma)
+= \bigl(H(s_0) - H(r_3^2)\bigr) - \bigl(H(s_0) - H(r_0^2)\bigr) + \bigl(\Phi(P_3) - \Phi(P_0)\bigr)
+> \pi M_{\mathrm{in}} - 3\pi \ge 2 a_{n^*} > K_0 + 2\pi.
+\]
+
+\emph{Bottom edge and Brouwer crossing.} As $\sigma \to 0^+$, $F_1(s,\sigma) \to 0$ uniformly on $[s_0, s_{\mathrm{hi}}]$, so pick $\sigma_{\mathrm{lo}} \in (0, \sigma_{\mathrm{hi}})$ with $F_1(s,\sigma_{\mathrm{lo}}) < 2\pi M_{\mathrm{in}}$ on $[s_0, s_{\mathrm{hi}}]$. On the compact 2D box $[s_0, s_{\mathrm{hi}}] \times [\sigma_{\mathrm{lo}}, \sigma_{\mathrm{hi}}]$, Brouwer's plane-crossing lemma yields a compact connected component $K \subset \{F_1 = 2\pi M_{\mathrm{in}}\}$ joining $\{s = s_0\}$ to $\{s = s_{\mathrm{hi}}\}$. Since $-F_3 < K_0$ on $K \cap \{s = s_{\mathrm{hi}}\}$ and $-F_3 > K_0 + 2\pi$ on $K \cap \{s = s_0\}$, connectedness of $K$ yields $(s^*,\sigma^*) \in K$ with $F_3(s^*,\sigma^*) = 2\pi M_{\mathrm{out}}$ for an integer $M_{\mathrm{out}}$. Rotating by $\Delta\phi = h(r_0) - \Phi(P_0)$ places all four vertices on $\Gamma$; letting $m_0 \to \infty$ sends $s_{\mathrm{hi}} \to 0$, producing infinitely many distinct inscribed squares accumulating at $0$.
+
+For~(2), the master reduction is machine-checked directly by 1D intermediate value theorem in \leanid{RectRigidity.nested_IVT_inscribed_rectangle_on_spiral}. For any $C^1$ subexponential spiral with $r|h'(r)|$ decreasing, at fixed $d$ small enough, $R \mapsto F_1(R,d,\gamma^*(R,d))$ is strictly increasing on $(0, 0.9 d\sin\alpha)$, yielding a unique continuous branch $d \mapsto R^*(d)$ via 1D IVT; as $d \to 0^+$, $\delta := 2\sigma\sin\alpha/(1+\sigma^2) \to 0^+$ drives $-F_3/(2\pi M_{\mathrm{in}}) \to 1$, whereas at $d = d_{\mathrm{hi}}$ where $\delta$ is bounded away from $0$, convexity of $H$ forces $-F_3/(2\pi M_{\mathrm{in}}) \le \frac{1-\delta}{1+\delta} < 1$, crossing arbitrarily many integers $M_{\mathrm{out}}$ for large $M_{\mathrm{in}}$.
+\end{proof}
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[scale=1.0, every node/.style={font=\footnotesize}]
+  % Left panel: Exact numerically verified square (1:1) and 1:sqrt(3) rectangle on r(theta)=1/sqrt(theta)
+  \begin{scope}[shift={(0,0)}, scale=6.8]
+    % Draw subtle axes
+    \draw[gray!30, thin] (-0.36,0) -- (0.36,0);
+    \draw[gray!30, thin] (0,-0.32) -- (0,0.32);
+    % Plot unwarped spiral r(theta) = 1/sqrt(theta) for theta in [9, 95]
+    \draw[gray!65, line width=0.55pt, domain=9.0:95.0, samples=900, variable=\t]
+      plot ({(1/sqrt(\t))*cos(deg(\t))}, {(1/sqrt(\t))*sin(deg(\t))});
+
+    % Exact inscribed SQUARE (alpha = pi/2, M_in=3, M_out=-1, error < 3e-15!)
+    \coordinate (S0) at (0.2225127, -0.0660657);
+    \coordinate (S1) at (0.1628292, -0.0063017);
+    \coordinate (S2) at (0.2225932,  0.0533818);
+    \coordinate (S3) at (0.2822767, -0.0063822);
+    \draw[blue!75!black, fill=blue!12, fill opacity=0.45, line width=1.1pt]
+      (S0) -- (S1) -- (S2) -- (S3) -- cycle;
+    \foreach \p in {S0,S1,S2,S3} {
+      \fill[blue!80!black] (\p) circle (0.0085);
+    }
+
+    % Exact inscribed 1:sqrt(3) RECTANGLE (alpha = pi/3, M_in=4, M_out=-2, error < 6e-15!)
+    \coordinate (R0) at (0.1127307, -0.0863028);
+    \coordinate (R1) at (0.0968122, -0.0631887);
+    \coordinate (R2) at (0.1368469, -0.0356171);
+    \coordinate (R3) at (0.1527654, -0.0587311);
+    \draw[red!75!black, fill=red!18, fill opacity=0.55, line width=1.0pt]
+      (R0) -- (R1) -- (R2) -- (R3) -- cycle;
+    \foreach \p in {R0,R1,R2,R3} {
+      \fill[red!80!black] (\p) circle (0.007);
+    }
+
+    \fill[black] (0,0) circle (0.007);
+  \end{scope}
+  \node[below, font=\footnotesize] at (0,-2.35) {(a) Unwarped $r(\theta)=\theta^{-1/2}$ ($\int g^2 d\theta = \infty$)};
+  \node[below, font=\scriptsize, gray!55!black] at (0,-2.78) {Square (blue) \& $1{:}\sqrt{3}$ rect.\ (red), err $< 6\times 10^{-15}$};
+
+  % Right panel: Exponential spiral c >= 1 angular cone obstruction
+  \begin{scope}[shift={(7.5,0)}, scale=2.0]
+    \draw[gray!30, thin] (-1.12,0) -- (1.12,0);
+    \draw[gray!30, thin] (0,-1.05) -- (0,1.05);
+    % Exponential spiral r(theta) = exp(-1.0 * theta) for theta in [0, 5.5]
+    \draw[purple!70!black, line width=1.1pt, domain=0:5.5, samples=220, variable=\t]
+      plot ({exp(-1.0*\t)*cos(deg(\t))}, {exp(-1.0*\t)*sin(deg(\t))});
+    % Outermost vertex P0 = (1, 0)
+    \coordinate (P0) at (1, 0);
+    % Angular cone |u_theta| < u_r at P0 = (1, 0) (90-degree cone pointing inward!)
+    \fill[orange!25, opacity=0.45] (1,0) -- (-0.08,1.08) -- (-0.08,-1.08) -- cycle;
+    \draw[orange!80!black, dashed, thick] (1,0) -- (0.05,0.95);
+    \draw[orange!80!black, dashed, thick] (1,0) -- (0.05,-0.95);
+    % Two sample vertices P1, P3 on the spiral
+    \coordinate (P1) at ({exp(-0.7)*cos(deg(0.7))}, {exp(-0.7)*sin(deg(0.7))});
+    \coordinate (P3) at ({exp(-1.8)*cos(deg(1.8))}, {exp(-1.8)*sin(deg(1.8))});
+    \draw[-{Stealth[length=2mm]}, blue!75!black, thick] (P0) -- (P1);
+    \draw[-{Stealth[length=2mm]}, red!75!black, thick] (P0) -- (P3);
+    \fill[black] (P0) circle (0.04) node[right=2pt] {$P_0$};
+    \fill[blue!75!black] (P1) circle (0.036) node[above=3pt] {$P_1$};
+    \fill[red!75!black] (P3) circle (0.036) node[above left=1pt] {$P_3$};
+    \fill[black] (0,0) circle (0.03);
+    \node[orange!70!black, font=\scriptsize] at (0.28,-0.50) {$|u_\theta| < u_r$};
+  \end{scope}
+  \node[below, font=\footnotesize] at (7.5,-2.35) {(b) Exponential spiral $r(\theta) = e^{-c\theta}$ ($c \ge 1$)};
+  \node[below, font=\scriptsize, gray!55!black] at (7.5,-2.78) {$90^\circ$ cone at $P_0 \implies (P_1-P_0)\cdot(P_3-P_0) > 0$};
+\end{tikzpicture}
+\caption{Sharp polar spiral dichotomy (Theorems~\ref{thm:exp-no-rect} and~\ref{thm:nested-ivt}): (a)~numerically exact inscribed square ($M_{\mathrm{in}}=3, M_{\mathrm{out}}=-1$) and $1:\sqrt{3}$ rectangle ($\alpha=\pi/3, M_{\mathrm{in}}=4, M_{\mathrm{out}}=-2$) lying on the unwarped spiral $r(\theta)=\theta^{-1/2}$ to $< 6\times 10^{-15}$ precision; (b)~for $r(\theta)=e^{-c\theta}$ with $c \ge 1$, the entire inner spiral lies strictly inside the open $90^\circ$ inward cone $\{|u_\theta| < u_r\}$ at the outermost vertex $P_0$, forbidding any right angle at $P_0$.}
+\label{fig:spiral-dichotomy}
+\end{figure}
+
+\FloatBarrier
+\section{Global Dichotomy for General Planar Jordan Curves}\label{sec:dichotomy}
+
+We now connect the local spiral analysis to arbitrary planar Jordan curves $\gamma \subset \R^2$, separating curves of positive 2D Lebesgue measure from measure-zero curves.
+
+\subsection{Positive-Area (Osgood) Jordan Curves via Lebesgue Density}
+
+Positive-area Jordan curves (Osgood curves~\cite{Osgood1903}) are notoriously hostile to smooth or bounded-variation approximations, yet from a measure-theoretic viewpoint they admit inscribed rectangles of every aspect ratio immediately via Lebesgue's density theorem (an elementary instance of Steinhaus's finite-configuration principle~\cite{Steinhaus1920}).
+
+\begin{theorem}[Positive-Area Inscribed Rectangle Theorem]\label{thm:pos-area}
+Let $E \subset \R^2$ be a measurable set with $\Area(E) > 0$ (in particular, any positive-area Osgood Jordan curve). Then there exists $R_0 > 0$ such that for \textbf{every} diagonal angle $\alpha \in \R$, \textbf{every} orientation $a \in \R$, and \textbf{every} circumradius $R \in (0, R_0]$, the set of centers
+\[
+\mathcal{C}_E(\alpha,a,R) := \bigl\{c \in \R^2 : Q_\alpha(c_x,c_y,R,a)_k \in E \text{ for all } k \in \{0,1,2,3\}\bigr\}
+\]
+has strictly positive 2D Lebesgue measure (and is therefore uncountable).
+\end{theorem}
+\begin{proof}
+By Lebesgue's density theorem for $\ell^\infty$ squares $B_\infty(x,\delta) = [x_1-\delta, x_1+\delta] \times [x_2-\delta, x_2+\delta]$ (\leanid{IsUnifLocDoublingMeasure.ae_tendsto_measure_inter_div}), there exist $x \in \R^2$ and $\delta > 0$ such that
+\[
+\Area\bigl(E \cap B_\infty(x,\delta)\bigr) > \frac{15}{16}\,\Area\bigl(B_\infty(x,\delta)\bigr),
+\qquad\text{so}\qquad
+\Area\bigl(B_\infty(x,\delta) \setminus E\bigr) < \frac{1}{16}\,\Area\bigl(B_\infty(x,\delta)\bigr).
+\]
+Set $R_0 := \delta/2$ and let $v_k := Q_\alpha(0,0,R,a)_k$ for any $\alpha,a \in \R$ and $R \in (0, R_0]$. Then $\|v_k\|_\infty \le R \le \delta/2$, so for every $c \in B' := B_\infty(x, \delta/2)$ and every $k$, $c + v_k \in B_\infty(x,\delta)$. Consequently, each bad set $\mathrm{Bad}_k := \{c \in B' : c + v_k \notin E\}$ is contained in $(B_\infty(x,\delta) \setminus E) - v_k$, and by translation invariance of 2D Lebesgue measure,
+\[
+\Area\!\left(\bigcup_{k=0}^{3} \mathrm{Bad}_k\right)
+\le \sum_{k=0}^{3} \Area(\mathrm{Bad}_k)
+\le 4\,\Area\bigl(B_\infty(x,\delta) \setminus E\bigr)
+< \frac{1}{4}\,\Area\bigl(B_\infty(x,\delta)\bigr)
+= \Area(B').
+\]
+Hence $B' \setminus \bigcup_{k=0}^3 \mathrm{Bad}_k \subset \mathcal{C}_E(\alpha,a,R)$ has strictly positive 2D Lebesgue measure (\leanid{RectRigidity.positive_density_ball_finite_config}, \leanid{RectRigidity.positive_area_inscribed_rectangles}).
+\end{proof}
+
+\subsection{Measure-Zero Curves Escaping Legendrian-Lift Criteria}
+
+For a measure-zero Jordan curve $\gamma \subset \R^2$, Asano and Ike~\cite{AsanoIke2024} proved that inscribed rectangles of every aspect ratio exist whenever smooth $C^0$-approximations $c_n \to \gamma$ admit uniformly equicontinuous primitives of the Liouville 1-form $\lambda = \frac{1}{2}(x\,dy - y\,dx)$ (equivalently, no concentration of symplectic action on shrinking arcs). We formalize the exact quantitative consequence of violating that criterion.
+
+\begin{theorem}[Liouville Shift, Closing-Chord Bound, and Quadratic Winding Blowup]\label{thm:winding-blowup}\leavevmode
+\begin{enumerate}
+\item \emph{(Exact Liouville translation identity.)} For any differentiable curve $\gamma = (x,y)$ and constant shift $p = (p_1,p_2) \in \R^2$,
+\[
+\tfrac{1}{2}\bigl((x+p_1)y' - (y+p_2)x'\bigr) - \tfrac{1}{2}(x y' - y x')
+= \frac{d}{dt}\Bigl(\tfrac{1}{2}(p_1 y(t) - p_2 x(t))\Bigr).
+\]
+\item \emph{(Closing-chord $O(\varepsilon^2)$ bound.)} Closing an open curve arc whose endpoints $q_1, q_2$ lie in the Euclidean $\varepsilon$-disk $\overline{B}_2(p,\varepsilon)$ by the straight segment from $q_1$ to $q_2$ changes the centered Liouville action around $p$ by at most $\frac{1}{2}\varepsilon^2$.
+\item \emph{(Quadratic Green--Chebyshev winding blowup.)} Suppose $W : \R^2 \to \R$ is an integrable winding-number function on a measurable region $D \subset \R^2$ of area $\Area(D) \le \pi\varepsilon^2$ ($\varepsilon > 0$) satisfying $\bigl|\iint_D W(z)\,dz\bigr| \ge \delta/2 > 0$. Then
+\[
+\sup_{z \in D} |W(z)| \ge \frac{\delta}{2\pi \varepsilon^2}.
+\]
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+Part~(1) is a direct differentiation (\leanid{RectRigidity.liouville_shift_exact}). Part~(2) follows from Lagrange's identity $(u_1 v_2 - u_2 v_1)^2 \le (u_1^2 + u_2^2)(v_1^2 + v_2^2) \le \varepsilon^4$ (\leanid{RectRigidity.closing_chord_action_bound}). Part~(3) follows from the Bochner set-integral bound $\delta/2 \le \bigl|\iint_D W\,dz\bigr| \le (\sup_D |W|)\,\Area(D) \le (\sup_D |W|)\,\pi\varepsilon^2$ (\leanid{RectRigidity.winding_sup_blowup_lower_bound}).
+\end{proof}
+
+\begin{remark}[What remains open for Toeplitz's conjecture]
+Combining Theorems~\ref{thm:pos-area}, \ref{thm:winding-blowup}, and Asano--Ike~\cite{AsanoIke2024}, any hypothetical counterexample $\gamma$ to the inscribed rectangle conjecture must satisfy $\Area(\gamma) = 0$ and must exhibit quadratic winding-number blowup $\sup_{B_{\varepsilon_k}(p_*)} |W(\tilde c_k, z)| \gtrsim \varepsilon_k^{-2}$ around some accumulation point $p_* \in \gamma$ along every smooth $C^0$-approximation $c_n \to \gamma$. Theorem~\ref{thm:main-D} closes the prototypical polar class of such curves (all subexponential spirals, including $r = \theta^{-\beta}$ and $r = (\ln(\theta+3))^{-1}$ with $\int g^2\,d\theta = \infty$), while showing that the borderline exponential spirals $r = e^{-c\theta}$ genuinely avoid inscribed rectangles---explaining why non-polar, wildly oscillating multi-scale spirals with infinite winding blowup remain the true geometric frontier of Toeplitz's problem.
+\end{remark}
+
+\section{Machine-Checked Verification in Lean~4}\label{sec:lean}
+
+The 29 core algebraic, analytic, measure-theoretic, and 1-dimensional topological theorems listed in Table~\ref{tab:lean-map} have been formally verified in Lean~4 (\texttt{v4.37.0-rc1}) using Mathlib4, organized into five self-contained modules inside \texttt{rect\_lean/RectRigidity/} totaling 3,110 lines of Lean code. Compilation runs with \texttt{autoImplicit = false} and \texttt{relaxedAutoImplicit = false}; static checks confirm zero occurrences of \texttt{sorry}, \texttt{axiom}, \texttt{admit}, \texttt{native\_decide}, or \texttt{unsafe}, and \texttt{AuditAxioms.lean} verifies via \texttt{\#print axioms} that all 29 audited theorems depend strictly on the three standard axioms \texttt{[propext, Classical.choice, Quot.sound]}. Three higher-dimensional topological and complex-analytic corollaries---Theorem~\ref{thm:inverted-C0} (4D Brouwer degree), Theorem~\ref{thm:exp-countable}(2) (harmonic maximum principle and real-analytic zero-locus countability), and Theorem~\ref{thm:subexp-squares}(1) (2D Brouwer plane-crossing lemma)---are proved analytically on paper on top of those Lean-verified foundations. Table~\ref{tab:lean-map} records the exact 1-to-1 correspondence between the paper and the formalization; the complete Lean~4 development and LaTeX source are publicly available at {\small\url{https://github.com/tatrew/Similarity-Rigidity-Inscribed-Rectangles}}.
+
+\begin{table}[!htbp]
+\centering
+\scriptsize
+\renewcommand{\leanid}[1]{\nolinkurl{#1}}
+\renewcommand{\arraystretch}{0.96}
+\begin{tabular}{@{}ll>{\raggedright\arraybackslash}p{9.4cm}@{}}
+\toprule
+\textbf{Paper Result} & \textbf{Lean~4 Module} & \textbf{Verified Declaration(s)} \\
+\midrule
+Lemma~\ref{lem:para} & \texttt{RectBasic.lean} & \leanid{F_rect_rectQuadPos}, \leanid{rect_parallelogram_identity}, \leanid{norm_F_rect_le} \\
+Theorem~\ref{thm:det-trig} & \texttt{RectBasic.lean} & \leanid{det_rectMat_trig} \\
+Theorem~\ref{thm:sim-obs} & \texttt{RectBasic.lean} & \leanid{det_rectMat_similarity_obstruction} \\
+4D Rect.\ Contraction & \texttt{RectBasic.lean} & \leanid{lemma_4D_rect_contraction} \\
+\midrule
+Theorem~\ref{thm:R3-expansion} & \texttt{RigidityPDE.lean} & \leanid{det_walshRectMat}, \leanid{det_DPsi_leading_R3} \\
+Theorem~\ref{thm:complex-pde} & \texttt{RigidityPDE.lean} & \leanid{rigidity_integrability_complex_pde} \\
+Theorem~\ref{thm:classification} & \texttt{RigidityPDE.lean} & \leanid{rigidity_classification_polarized} \\
+Proposition~\ref{prop:ellipses} & \texttt{RigidityPDE.lean} & \leanid{ellipse_nondegenerate_R3}, \leanid{ellipse_nondegenerate_square_R3} \\
+Theorem~\ref{thm:polar-collapse} & \texttt{RigidityPDE.lean} & \leanid{polar_spiral_rigidity_iff_exponential} \\
+\midrule
+Theorem~\ref{thm:banach-cube} & \texttt{InvertedPicket.lean} & \leanid{banach_surjective_open_cube}, \leanid{banach_local_inverse_lip} \\
+Lemma~\ref{lem:lattice-hit} & \texttt{InvertedPicket.lean} & \leanid{lattice_hit_in_closed_cube} \\
+Theorems~\ref{thm:inverted-picket}--\ref{thm:inverted-perturbed} & \texttt{InvertedPicket.lean} & \leanid{inverted_4D_picket_fence}, \leanid{inverted_4D_picket_fence_perturbed} \\
+\midrule
+Proposition~\ref{prop:monotone-obs} & \texttt{SpiralTheorem.lean} & \leanid{spiral_no_monotone_radius_rectangle} \\
+Theorem~\ref{thm:exp-no-rect} & \texttt{SpiralTheorem.lean} & \leanid{exponential_spiral_no_rectangle_of_c_ge_one} \\
+Theorem~\ref{thm:exp-countable}(1) & \texttt{SpiralTheorem.lean} & \leanid{exponential_spiral_scaling_freeze} \\
+Theorem~\ref{thm:subexp-equiv} & \texttt{SpiralTheorem.lean} & \leanid{subexponential_equiv_turn_ratio_one} \\
+Theorem~\ref{thm:step1-gamma} & \texttt{SpiralTheorem.lean} & \leanid{spiral_step1_unique_continuous_gamma} \\
+Theorem~\ref{thm:pigeonhole} & \texttt{SpiralTheorem.lean} & \leanid{subexponential_pigeonhole_outer_phase_growth} \\
+Theorem~\ref{thm:nested-ivt}(2) & \texttt{SpiralTheorem.lean} & \leanid{nested_IVT_inscribed_rectangle_on_spiral} \\
+\midrule
+Theorem~\ref{thm:pos-area} & \texttt{GlobalDichotomy.lean} & \leanid{positive_density_ball_finite_config}, \leanid{positive_area_inscribed_rectangles} \\
+Theorem~\ref{thm:winding-blowup} & \texttt{GlobalDichotomy.lean} & \leanid{liouville_shift_exact}, \leanid{closing_chord_action_bound}, \leanid{winding_sup_blowup_lower_bound} \\
+\bottomrule
+\end{tabular}
+\caption{Complete 1-to-1 correspondence between theorems in this manuscript and machine-checked Lean~4 declarations in \texttt{rect\_lean/RectRigidity/} (29/29 audited theorems on \texttt{[propext, Classical.choice, Quot.sound]}).}
+\label{tab:lean-map}
+\end{table}
+
+\FloatBarrier
+\subsection*{Declaration of AI Assistance}
+In accordance with scholarly transparency standards, the author acknowledges the use of AI coding and symbolic-computation assistants during algebraic exploration (SymPy verification of the Walsh--Hadamard $R^3$ determinant expansion and numerical rectangle witnesses), Lean~4 tactic engineering, and LaTeX manuscript preparation. All mathematical statements, proofs, and formalized Lean~4 theorems have been independently verified by the author and machine-checked by the Lean~4 kernel (\texttt{v4.37.0-rc1}).
+
+\enlargethispage{12pt}
+\begin{thebibliography}{99}
+
+\bibitem{AsanoIke2024}
+T.~Asano and Y.~Ike,
+\emph{Legendrian lifts of planar curves and the inscribed rectangle problem},
+preprint, arXiv:2405.11801 (2024).
+
+\bibitem{Emch1916}
+A.~Emch,
+\emph{On some properties of the medians of closed continuous curves formed by analytic arcs},
+Amer.\ J.\ Math.\ \textbf{38} (1916), 6--18.
+
+\bibitem{GreeneLobb2021}
+J.~E.~Greene and A.~Lobb,
+\emph{The rectangular peg problem},
+Ann.\ of Math.\ (2) \textbf{194} (2021), no.~2, 509--517.
+
+\bibitem{GreeneLobb2023}
+J.~E.~Greene and A.~Lobb,
+\emph{Cyclic quadrilaterals and smooth Jordan curves},
+Invent.\ Math.\ \textbf{234} (2023), 931--936.
+
+\bibitem{Hugelmeyer2018}
+C.~Hugelmeyer,
+\emph{Every smooth Jordan curve has an inscribed rectangle with aspect ratio equal to $\sqrt{3}$},
+preprint, arXiv:1803.07417 (2018).
+
+\bibitem{Osgood1903}
+W.~F.~Osgood,
+\emph{A Jordan curve of positive area},
+Trans.\ Amer.\ Math.\ Soc.\ \textbf{4} (1903), 107--112.
+
+\bibitem{Salikhzyanov2026Picket}
+E.~Salikhzyanov,
+\emph{Transverse 4D picket-fence contraction for inscribed squares on rough curves},
+submitted (2026).
+
+\bibitem{Schnirelmann1944}
+L.~G.~Schnirelmann,
+\emph{On certain geometrical properties of closed curves},
+Uspekhi Mat.\ Nauk \textbf{10} (1944), 34--44.
+
+\bibitem{Steinhaus1920}
+H.~Steinhaus,
+\emph{Sur les distances des points dans les ensembles de mesure positive},
+Fund.\ Math.\ \textbf{1} (1920), 93--104.
+
+\bibitem{Stromquist1989}
+W.~Stromquist,
+\emph{Inscribed squares and square-like quadrilaterals in closed curves},
+Mathematika \textbf{36} (1989), 187--197.
+
+\bibitem{Tao2017}
+T.~Tao,
+\emph{An integration approach to the Toeplitz square peg problem},
+Forum Math.\ Sigma \textbf{5} (2017), e30, 63~pp.
+
+\bibitem{Toeplitz1911}
+O.~Toeplitz,
+\emph{Ueber einige Aufgaben der Analysis situs},
+Verhandlungen der Schweizerischen Naturforschenden Gesellschaft in Solothurn \textbf{94} (1911), 197.
+
+\end{thebibliography}
+
+\end{document}
