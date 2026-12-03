@@ -852,4 +852,218 @@ theorem polar_spiral_rigidity_iff_exponential {r q q1 q2 : ℝ} (hr : 0 < r) :
     left
     simp
 
+/-! ### 5. Exact Finite-Radius Duality Identity, Polynomial Rigidity Form, and Polygonal $C^{0,1}$ Witness -/
+
+/-- General `4 × 4` Jacobian matrix `DΨ_α(c, R, a)` of `(cx, cy, R, a) ↦ (u(P_k))` at any finite
+radius `R > 0` in terms of the four vertex gradients `g k = ∇u(P_k)`. -/
+noncomputable def psiGradJac (α a R : ℝ) (g : Quad) : Matrix (Fin 4) (Fin 4) ℝ :=
+  let c0 := Real.cos a; let s0 := Real.sin a
+  let c1 := Real.cos (a - α); let s1 := Real.sin (a - α)
+  !![ (g 0).1, (g 0).2,  c0 * (g 0).1 + s0 * (g 0).2,  R * (-s0 * (g 0).1 + c0 * (g 0).2);
+      (g 1).1, (g 1).2,  c1 * (g 1).1 + s1 * (g 1).2,  R * (-s1 * (g 1).1 + c1 * (g 1).2);
+      (g 2).1, (g 2).2, -c0 * (g 2).1 - s0 * (g 2).2,  R * ( s0 * (g 2).1 - c0 * (g 2).2);
+      (g 3).1, (g 3).2, -c1 * (g 3).1 - s1 * (g 3).2,  R * ( s1 * (g 3).1 - c1 * (g 3).2) ]
+
+/-- **Exact Finite-Radius Duality Identity**:
+For ANY diagonal angle `α`, orientation `a`, finite radius `R`, and ANY four vertex gradients
+`g : Fin 4 → ℝ²`, the inverted Jacobian `DΨ_α` factors as
+`psiGradJac α a R g = diag(1, -1, 1, -1) * (rectMat α g)ᵀ * B(a, R)` with `det B = R`,
+and therefore `det (psiGradJac α a R g) = R * det (rectMat α g)` identically (independent of `a`!).
+This immediately explains why all `|∇u|`-derivatives vanish in the `R³` expansion: the gradient
+magnitudes factor out globally as `∏ |∇u(P_k)|` before any Taylor expansion in `R`. -/
+theorem det_psiGradJac_eq_R_mul_det_rectMat (α a R : ℝ) (g : Quad) :
+    (psiGradJac α a R g).det = R * (rectMat α g).det := by
+  let D : Matrix (Fin 4) (Fin 4) ℝ := Matrix.diagonal ![1, -1, 1, -1]
+  let B : Matrix (Fin 4) (Fin 4) ℝ :=
+    !![ 1, 0,  0,                0;
+        0, 1,  0,                0;
+        0, 0, -Real.cos a,       R * Real.sin a;
+        0, 0, -Real.sin a,      -R * Real.cos a ]
+  have hfac : psiGradJac α a R g = D * (rectMat α g).transpose * B := by
+    ext i j
+    fin_cases i <;> fin_cases j <;>
+      simp [psiGradJac, D, B, rectMat, Matrix.mul_apply, Matrix.diagonal, Matrix.transpose,
+        Fin.sum_univ_four, Real.cos_sub, Real.sin_sub] <;>
+      ring
+  have hdetD : D.det = 1 := by
+    simp only [D, Matrix.det_diagonal, Fin.prod_univ_four,
+      Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val]
+    norm_num
+  have hdetB : B.det = R := by
+    rw [det_fin4]
+    simp only [B, Matrix.of_apply, Matrix.cons_val', Matrix.cons_val_zero,
+      Matrix.cons_val_fin_one, Matrix.cons_val_one, Matrix.cons_val]
+    have hc := Real.cos_sq_add_sin_sq a
+    linear_combination R * hc
+  rw [hfac, Matrix.det_mul, Matrix.det_mul, Matrix.det_transpose, hdetD, hdetB]
+  ring
+
+/-- Complex bilinear-polynomial form of the finite-radius Jacobian degeneracy locus in terms of
+the squared unit gradient phases `w_k = e^{2iθ_k} ∈ S¹` and `A = e^{iα}`:
+`P_α(w₀, w₁, w₂, w₃) = (A - 1)² (w₀ w₁ + w₂ w₃) + (A + 1)² (w₀ w₃ + w₁ w₂) - 4 (w₀ w₂ + A² w₁ w₃)`. -/
+noncomputable def polyRigidity (α : ℝ) (w : Fin 4 → ℂ) : ℂ :=
+  let A : ℂ := Complex.exp (Complex.I * (α : ℂ))
+  (A - 1) ^ 2 * (w 0 * w 1 + w 2 * w 3) +
+  (A + 1) ^ 2 * (w 0 * w 3 + w 1 * w 2) -
+  4 * (w 0 * w 2 + A ^ 2 * w 1 * w 3)
+
+/-- Exact complex factorization linking `polyRigidity α` to the trigonometric determinant factor
+of `det L_α`:
+`P_α(e^{2iθ₀}, e^{2iθ₁}, e^{2iθ₂}, e^{2iθ₃}) = 8 e^{i(θ₀ + θ₁ + θ₂ + θ₃ + α)} (sin(θ₀-θ₂) sin(θ₁-θ₃) + cos(θ₀-θ₂) cos(θ₁-θ₃) cos α - cos(θ₀+θ₂-θ₁-θ₃-α))`. -/
+theorem polyRigidity_eq_eight_phase_trig (α : ℝ) (θ : Fin 4 → ℝ) :
+    polyRigidity α (fun k => Complex.exp (2 * Complex.I * (θ k : ℂ))) =
+      8 * Complex.exp (Complex.I * ((θ 0 + θ 1 + θ 2 + θ 3 + α : ℝ) : ℂ)) *
+        ((Real.sin (θ 0 - θ 2) * Real.sin (θ 1 - θ 3) +
+          Real.cos (θ 0 - θ 2) * Real.cos (θ 1 - θ 3) * Real.cos α -
+          Real.cos (θ 0 + θ 2 - θ 1 - θ 3 - α) : ℝ) : ℂ) := by
+  have hcos : ∀ z : ℂ, Complex.cos z =
+      (Complex.exp (Complex.I * z) + (Complex.exp (Complex.I * z))⁻¹) / 2 := by
+    intro z
+    rw [Complex.cos, ← Complex.exp_neg]
+    have h1 : z * Complex.I = Complex.I * z := by ring
+    have h2 : -z * Complex.I = -(Complex.I * z) := by ring
+    rw [h1, h2]
+  have hsin : ∀ z : ℂ, Complex.sin z =
+      (Complex.exp (Complex.I * z) - (Complex.exp (Complex.I * z))⁻¹) / (2 * Complex.I) := by
+    intro z
+    rw [Complex.sin, ← Complex.exp_neg]
+    have hi : Complex.I ≠ 0 := Complex.I_ne_zero
+    field_simp [hi]
+    have h1 : z * Complex.I = Complex.I * z := by ring
+    rw [h1]
+    linear_combination (Complex.exp (-(Complex.I * z)) - Complex.exp (Complex.I * z)) * Complex.I_sq
+  set e0 := Complex.exp (Complex.I * (θ 0 : ℂ))
+  set e1 := Complex.exp (Complex.I * (θ 1 : ℂ))
+  set e2 := Complex.exp (Complex.I * (θ 2 : ℂ))
+  set e3 := Complex.exp (Complex.I * (θ 3 : ℂ))
+  set eA := Complex.exp (Complex.I * (α : ℂ))
+  have he0 : e0 ≠ 0 := Complex.exp_ne_zero _
+  have he1 : e1 ≠ 0 := Complex.exp_ne_zero _
+  have he2 : e2 ≠ 0 := Complex.exp_ne_zero _
+  have he3 : e3 ≠ 0 := Complex.exp_ne_zero _
+  have heA : eA ≠ 0 := Complex.exp_ne_zero _
+  have hexp2 : ∀ k : Fin 4, Complex.exp (2 * Complex.I * (θ k : ℂ)) =
+      Complex.exp (Complex.I * (θ k : ℂ)) ^ 2 := by
+    intro k
+    rw [sq, ← Complex.exp_add]
+    congr 1; ring
+  have hsum : Complex.exp (Complex.I * ((θ 0 + θ 1 + θ 2 + θ 3 + α : ℝ) : ℂ)) =
+      e0 * e1 * e2 * e3 * eA := by
+    push_cast
+    simp only [e0, e1, e2, e3, eA, ← Complex.exp_add]
+    congr 1; ring
+  have h02 : Complex.exp (Complex.I * ((θ 0 : ℂ) - (θ 2 : ℂ))) = e0 * e2⁻¹ := by
+    simp only [e0, e2, ← Complex.exp_neg, ← Complex.exp_add]; congr 1; ring
+  have h13 : Complex.exp (Complex.I * ((θ 1 : ℂ) - (θ 3 : ℂ))) = e1 * e3⁻¹ := by
+    simp only [e1, e3, ← Complex.exp_neg, ← Complex.exp_add]; congr 1; ring
+  have hall : Complex.exp (Complex.I * ((θ 0 : ℂ) + (θ 2 : ℂ) - (θ 1 : ℂ) - (θ 3 : ℂ) - (α : ℂ))) =
+      e0 * e2 * e1⁻¹ * e3⁻¹ * eA⁻¹ := by
+    simp only [e0, e1, e2, e3, eA, ← Complex.exp_neg, ← Complex.exp_add]; congr 1; ring
+  unfold polyRigidity
+  simp only [hexp2, hsum]
+  push_cast
+  rw [hcos ((θ 0 : ℂ) - (θ 2 : ℂ)), hcos ((θ 1 : ℂ) - (θ 3 : ℂ)), hcos (α : ℂ),
+      hcos ((θ 0 : ℂ) + (θ 2 : ℂ) - (θ 1 : ℂ) - (θ 3 : ℂ) - (α : ℂ)),
+      hsin ((θ 0 : ℂ) - (θ 2 : ℂ)), hsin ((θ 1 : ℂ) - (θ 3 : ℂ))]
+  rw [h02, h13, hall]
+  change (eA - 1) ^ 2 * (e0 ^ 2 * e1 ^ 2 + e2 ^ 2 * e3 ^ 2) +
+      (eA + 1) ^ 2 * (e0 ^ 2 * e3 ^ 2 + e1 ^ 2 * e2 ^ 2) -
+      4 * (e0 ^ 2 * e2 ^ 2 + eA ^ 2 * e1 ^ 2 * e3 ^ 2) =
+    8 * (e0 * e1 * e2 * e3 * eA) *
+      ((e0 * e2⁻¹ - (e0 * e2⁻¹)⁻¹) / (2 * Complex.I) *
+        ((e1 * e3⁻¹ - (e1 * e3⁻¹)⁻¹) / (2 * Complex.I)) +
+       (e0 * e2⁻¹ + (e0 * e2⁻¹)⁻¹) / 2 * ((e1 * e3⁻¹ + (e1 * e3⁻¹)⁻¹) / 2) * ((eA + eA⁻¹) / 2) -
+       (e0 * e2 * e1⁻¹ * e3⁻¹ * eA⁻¹ + (e0 * e2 * e1⁻¹ * e3⁻¹ * eA⁻¹)⁻¹) / 2)
+  have hi : Complex.I ≠ 0 := Complex.I_ne_zero
+  field_simp [he0, he1, he2, he3, heA, hi]
+  ring_nf
+  simp only [Complex.I_sq]
+  ring
+
+/-- **Certified Non-Smooth Polygonal $C^{0,1}$ Witness (`u(x, y) = max(|x|, |y|)`)**:
+Although the piecewise-linear $\ell^\infty$-square foliation `u(x, y) = max(|x|, |y|)` has
+vanishing local rigidity invariant `∂_z²(e^{2iθ}) ≡ 0` on every open quadrant, at finite radius
+`R = 1/2`, center `c = (1, 1)`, and angle `a = -π/4 + α/2`, for **EVERY** diagonal angle
+`α ∈ (0, π)`:
+1. Vertices `P₀, P₁` lie strictly in the open East cone `{x > |y|}` (where `u(x, y) = x`, `∇u = (1, 0)`),
+2. Vertices `P₂, P₃` lie strictly in the open North cone `{y > |x|}` (where `u(x, y) = y`, `∇u = (0, 1)`),
+3. The finite-radius Jacobian determinant equals `2 sin²(α / 2) > 0`! -/
+theorem linf_square_foliation_nondegenerate {α : ℝ} (hα0 : 0 < α) (hαpi : α < Real.pi) :
+    let Q := rectQuadPos α 1 1 (1 / 2) (-Real.pi / 4 + α / 2)
+    (|(Q 0).2| < (Q 0).1 ∧ |(Q 1).2| < (Q 1).1) ∧
+    (|(Q 2).1| < (Q 2).2 ∧ |(Q 3).1| < (Q 3).2) ∧
+    (psiGradJac α (-Real.pi / 4 + α / 2) (1 / 2) ![(1, 0), (1, 0), (0, 1), (0, 1)]).det =
+      2 * Real.sin (α / 2) ^ 2 ∧
+    0 < 2 * Real.sin (α / 2) ^ 2 := by
+  intro Q
+  have hcos_pos : 0 < Real.cos (α / 2) :=
+    Real.cos_pos_of_mem_Ioo ⟨by linarith, by linarith⟩
+  have hsin_pos : 0 < Real.sin (α / 2) :=
+    Real.sin_pos_of_pos_of_lt_pi (by linarith) (by linarith)
+  have hsin_le : Real.sin (α / 2) ≤ 1 := Real.sin_le_one _
+  have hsqrt2_pos : 0 < Real.sqrt 2 := Real.sqrt_pos.2 (by norm_num)
+  have hsqrt2_lt : Real.sqrt 2 < 2 := by
+    rw [Real.sqrt_lt' (by norm_num)]; norm_num
+  have hca : Real.cos (-Real.pi / 4 + α / 2) =
+      (Real.sqrt 2 / 2) * (Real.cos (α / 2) + Real.sin (α / 2)) := by
+    have h1 : -Real.pi / 4 + α / 2 = α / 2 - Real.pi / 4 := by ring
+    rw [h1, Real.cos_sub, Real.cos_pi_div_four, Real.sin_pi_div_four]; ring
+  have hsa : Real.sin (-Real.pi / 4 + α / 2) =
+      (Real.sqrt 2 / 2) * (Real.sin (α / 2) - Real.cos (α / 2)) := by
+    have h1 : -Real.pi / 4 + α / 2 = α / 2 - Real.pi / 4 := by ring
+    rw [h1, Real.sin_sub, Real.cos_pi_div_four, Real.sin_pi_div_four]; ring
+  have hca1 : Real.cos (-Real.pi / 4 + α / 2 - α) =
+      (Real.sqrt 2 / 2) * (Real.cos (α / 2) - Real.sin (α / 2)) := by
+    have h1 : -Real.pi / 4 + α / 2 - α = -(α / 2 + Real.pi / 4) := by ring
+    rw [h1, Real.cos_neg, Real.cos_add, Real.cos_pi_div_four, Real.sin_pi_div_four]; ring
+  have hsa1 : Real.sin (-Real.pi / 4 + α / 2 - α) =
+      -(Real.sqrt 2 / 2) * (Real.sin (α / 2) + Real.cos (α / 2)) := by
+    have h1 : -Real.pi / 4 + α / 2 - α = -(α / 2 + Real.pi / 4) := by ring
+    rw [h1, Real.sin_neg, Real.sin_add, Real.cos_pi_div_four, Real.sin_pi_div_four]; ring
+  have hdet :
+      (psiGradJac α (-Real.pi / 4 + α / 2) (1 / 2) ![(1, 0), (1, 0), (0, 1), (0, 1)]).det =
+        2 * Real.sin (α / 2) ^ 2 := by
+    rw [det_psiGradJac_eq_R_mul_det_rectMat]
+    have hgrad : (![(1, 0), (1, 0), (0, 1), (0, 1)] : Quad) =
+        fun k => ((1 : ℝ) * Real.cos (![0, 0, Real.pi / 2, Real.pi / 2] k),
+                  (1 : ℝ) * Real.sin (![0, 0, Real.pi / 2, Real.pi / 2] k)) := by
+      ext k <;> fin_cases k <;> simp
+    rw [hgrad, det_rectMat_trig]
+    simp only [Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val]
+    have h1 : (0 : ℝ) - Real.pi / 2 = -(Real.pi / 2) := by ring
+    have h2 : (0 : ℝ) + Real.pi / 2 - 0 - Real.pi / 2 - α = -α := by ring
+    rw [h1, h2, Real.sin_neg, Real.cos_neg, Real.cos_neg, Real.sin_pi_div_two, Real.cos_pi_div_two]
+    have hcos_double : Real.cos α = 1 - 2 * Real.sin (α / 2) ^ 2 := by
+      have := Real.cos_two_mul (α / 2)
+      have harg : 2 * (α / 2) = α := by ring
+      rw [harg] at this
+      have hc := Real.cos_sq_add_sin_sq (α / 2)
+      linarith
+    linarith
+  refine ⟨⟨?_, ?_⟩, ⟨?_, ?_⟩, hdet, by positivity⟩
+  · rw [abs_lt]
+    change -(1 + 1 / 2 * Real.cos (-Real.pi / 4 + α / 2)) <
+        1 + 1 / 2 * Real.sin (-Real.pi / 4 + α / 2) ∧
+      1 + 1 / 2 * Real.sin (-Real.pi / 4 + α / 2) <
+        1 + 1 / 2 * Real.cos (-Real.pi / 4 + α / 2)
+    rw [hca, hsa]; constructor <;> nlinarith
+  · rw [abs_lt]
+    change -(1 + 1 / 2 * Real.cos (-Real.pi / 4 + α / 2 - α)) <
+        1 + 1 / 2 * Real.sin (-Real.pi / 4 + α / 2 - α) ∧
+      1 + 1 / 2 * Real.sin (-Real.pi / 4 + α / 2 - α) <
+        1 + 1 / 2 * Real.cos (-Real.pi / 4 + α / 2 - α)
+    rw [hca1, hsa1]; constructor <;> nlinarith
+  · rw [abs_lt]
+    change -(1 - 1 / 2 * Real.sin (-Real.pi / 4 + α / 2)) <
+        1 - 1 / 2 * Real.cos (-Real.pi / 4 + α / 2) ∧
+      1 - 1 / 2 * Real.cos (-Real.pi / 4 + α / 2) <
+        1 - 1 / 2 * Real.sin (-Real.pi / 4 + α / 2)
+    rw [hca, hsa]; constructor <;> nlinarith
+  · rw [abs_lt]
+    change -(1 - 1 / 2 * Real.sin (-Real.pi / 4 + α / 2 - α)) <
+        1 - 1 / 2 * Real.cos (-Real.pi / 4 + α / 2 - α) ∧
+      1 - 1 / 2 * Real.cos (-Real.pi / 4 + α / 2 - α) <
+        1 - 1 / 2 * Real.sin (-Real.pi / 4 + α / 2 - α)
+    rw [hca1, hsa1]; constructor <;> nlinarith
+
 end RectRigidity

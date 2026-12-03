@@ -17,7 +17,7 @@ zero custom axioms, and zero `Lean.ofReduceBool`.
 #print axioms RectRigidity.det_rectMat_similarity_obstruction
 #print axioms RectRigidity.lemma_4D_rect_contraction
 
--- Module 2: RigidityPDE (8 theorems)
+-- Module 2: RigidityPDE (11 theorems)
 #print axioms RectRigidity.det_walshRectMat
 #print axioms RectRigidity.psiJetJac_hasDerivAt
 #print axioms RectRigidity.det_DPsi_leading_R3
@@ -26,6 +26,9 @@ zero custom axioms, and zero `Lean.ofReduceBool`.
 #print axioms RectRigidity.ellipse_nondegenerate_R3
 #print axioms RectRigidity.ellipse_nondegenerate_square_R3
 #print axioms RectRigidity.polar_spiral_rigidity_iff_exponential
+#print axioms RectRigidity.det_psiGradJac_eq_R_mul_det_rectMat
+#print axioms RectRigidity.polyRigidity_eq_eight_phase_trig
+#print axioms RectRigidity.linf_square_foliation_nondegenerate
 
 -- Module 3: InvertedPicket (5 theorems)
 #print axioms RectRigidity.banach_surjective_open_cube

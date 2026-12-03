@@ -51,7 +51,7 @@ and Inscribed Rectangles on Non-Smooth Spirals}
 \begin{document}
 
 \begin{abstract}
-We investigate the inscribed rectangle problem of arbitrary aspect ratio $\tan(\alpha/2) \in (0,\infty)$ ($\alpha \in (0,\pi)$) via four interlocking mechanisms: an exact 4D torus-intersection Jacobian, a universal complex rigidity partial differential equation (PDE) for planar foliations, an inverted 4D picket-fence lattice-hit principle, and a sharp dichotomy on unwarped polar spirals. First, we derive an exact trigonometric formula for the $4\times 4$ rectangle Jacobian determinant $\det L_\alpha$ and prove that every 1-parameter similarity generator (homothety, rotation, or equiangular spiral) places $(1,1,1,1) \in \ker L_\alpha$. Second, evaluating a $C^3$ planar foliation $u$ along the 4-manifold of rectangles via $\Psi_\alpha(c,R,a) = (u(P_k))_{k=0}^3$, a Walsh--Hadamard reduction yields $\det D\Psi_\alpha(c,R,a) = -4 R^3 \sin^2\alpha \, |\nabla u(c)|^4 \RePart(e^{i(2a - \alpha - 2\theta(c))}\, \partial_z^2(e^{2i\theta})|_{z=c}) + o(R^3)$, where $\theta = \arg\nabla u$. Holomorphic polarization classifies all solutions of $\partial_z^2(e^{2i\theta}) = 0$ as precisely the four similarity-orbit families (parallel lines, concentric circles, radial rays, and equiangular spirals). Outside these families, $\Psi_\alpha$ covers an open 4-cube and hits $(\frac{1}{M}\Z)^4$ for all large $M$, with quantitative Lipschitz and $C^0$ stability. Third, we prove a sharp polar spiral dichotomy: exponential spirals $r(\theta)=e^{-c\theta}$ admit zero inscribed rectangles for every $c \ge 1$ and (for fixed $\alpha$) outside a countable set of $c > 0$, whereas every continuous strictly decreasing subexponential spiral admits infinitely many inscribed squares. Finally, Lebesgue density and quadratic Green winding blowup complete a global dichotomy for planar Jordan curves. Thirty-two core algebraic, analytic, measure-theoretic, and topological results are machine-verified in Lean~4.
+We investigate the inscribed rectangle problem of arbitrary aspect ratio $\tan(\alpha/2) \in (0,\infty)$ ($\alpha \in (0,\pi)$) via four interlocking mechanisms: an exact 4D torus-intersection Jacobian, a finite-radius duality identity and universal complex rigidity partial differential equation (PDE), an inverted 4D picket-fence lattice-hit principle, and a sharp dichotomy on unwarped polar spirals. First, we derive an exact trigonometric formula for the $4\times 4$ rectangle Jacobian determinant $\det L_\alpha$ and prove that every 1-parameter similarity generator places $(1,1,1,1) \in \ker L_\alpha$. Second, evaluating a planar foliation $u$ along the 4-manifold of rectangles via $\Psi_\alpha(c,R,a) = (u(P_k))_{k=0}^3$, we prove the exact finite-radius duality $\det D\Psi_\alpha(c,R,a) = R\det L_\alpha(\nabla u(P_k))$ and its bilinear-polynomial form $\mathcal{P}_\alpha(w_0,\dots,w_3) = 0$ ($w_k = e^{2i\theta_k}$), which fires even for non-$C^1$ Lipschitz foliations such as $u(x,y)=\max(|x|,|y|)$. For $u \in C^3$, letting $R \to 0$ isolates $\partial_z^2(e^{2i\theta}) = 0$, whose solutions we classify via holomorphic polarization as precisely the four similarity-orbit families (parallel lines, concentric circles, radial rays, and equiangular spirals). Outside these families, $\Psi_\alpha$ covers an open 4-cube and hits $(\frac{1}{M}\Z)^4$ for all large $M$, with Lipschitz and $C^0$ stability. Third, exponential spirals $r(\theta)=e^{-c\theta}$ admit zero inscribed rectangles for $c \ge 1$ and (for fixed $\alpha$) outside a countable set of $c > 0$, whereas every continuous strictly decreasing subexponential spiral admits infinitely many inscribed squares. Finally, Lebesgue density and quadratic Green winding blowup complete a global Jordan-curve dichotomy. Thirty-five core results are machine-verified in Lean~4.
 \end{abstract}
 
 \maketitle
@@ -96,9 +96,9 @@ To invert the problem so that differentiability of the curve is replaced by diff
 \qquad
 \Psi_\alpha(c_x,c_y,R,a) := \bigl(u(P_0), u(P_1), u(P_2), u(P_3)\bigr),
 \]
-where $P_0 = c + R e_r(a)$, $P_1 = c + R e_r(a-\alpha)$, $P_2 = c - R e_r(a)$, $P_3 = c - R e_r(a-\alpha)$ matches~\eqref{eq:rectQuadPos}. Remarkably, its Jacobian determinant is governed at leading order by a single complex second-order PDE independent of the aspect ratio $\alpha$.
+where $P_0 = c + R e_r(a)$, $P_1 = c + R e_r(a-\alpha)$, $P_2 = c - R e_r(a)$, $P_3 = c - R e_r(a-\alpha)$ matches~\eqref{eq:rectQuadPos}. Remarkably, at any finite radius $R > 0$, $D\Psi_\alpha$ is dual to $L_\alpha$ via $\det D\Psi_\alpha(c,R,a) = R\det L_\alpha(\nabla u(P_0),\allowbreak\dots,\allowbreak\nabla u(P_3))$ (Theorem~\ref{thm:finite-duality}), and in the infinitesimal limit $R \to 0$ its Jacobian determinant is governed at leading order by a single complex second-order PDE independent of the aspect ratio $\alpha$.
 
-\begin{theorem}[Universal Rigidity PDE and Complete Similarity Classification; Theorems~\ref{thm:R3-expansion},~\ref{thm:complex-pde}, and~\ref{thm:classification}]\label{thm:main-B}
+\begin{theorem}[Finite-Radius Duality, Rigidity PDE, and Classification; Theorems~\ref{thm:finite-duality}--\ref{thm:classification}]\label{thm:main-B}
 Let $u \in C^3(\Omega)$ with $\nabla u \neq 0$ and $\theta(z) = \arg\nabla u(z)$ on a connected open set $\Omega \subset \C$. Then for every diagonal angle $\alpha \in (0,\pi)$,
 \[
 \det D\Psi_\alpha(c,R,a)
@@ -121,11 +121,11 @@ The complete set of solutions to~\eqref{eq:rigidity-pde} with $|e^{2i\theta}| \e
 
 In particular, for any polar spiral foliation $u(r,\phi) = h(r) - \phi$ with $q(r) := r h'(r)$, Theorem~\ref{thm:polar-collapse} shows that~\eqref{eq:rigidity-pde} collapses \emph{pointwise} at $r > 0$ to $q'(r) = q''(r) = 0$: the equiangular spirals are the unique degenerate polar spirals.
 
-\begin{theorem}[Inverted 4D Picket-Fence and Non-Smooth Stability; Theorems~\ref{thm:inverted-picket},~\ref{thm:inverted-perturbed}, and~\ref{thm:inverted-C0}]\label{thm:main-C}
+\begin{theorem}[Inverted 4D Picket-Fence and Non-Smooth Stability; Theorems~\ref{thm:inverted-picket}--\ref{thm:inverted-C0} and Corollary~\ref{cor:c01-finite-radius}]\label{thm:main-C}
 Let $u \in C^3(\Omega)$ be any foliation outside the four similarity-orbit families of Theorem~\ref{thm:main-B}, and let $\alpha \in (0,\pi)$. Then there exist $q_0 \in \Qspace_\alpha$ and $\rho_0 > 0$ such that $\Psi_\alpha$ maps a closed neighborhood $\overline{B}(q_0,r_0)$ diffeomorphically onto a neighborhood containing the closed $\ell^\infty$ 4-cube $\overline{B}_\infty(\Psi_\alpha(q_0), \rho_0)$. Consequently:
 \begin{enumerate}
 \item For every integer frequency $M \ge 1/(2\rho_0)$, the discrete level-set picket fence $\mathcal{F}_M := u^{-1}(\frac{1}{M}\Z)$ contains a non-degenerate inscribed rectangle of diagonal angle $\alpha$. When $u(r,\phi) = \frac{1}{2\pi}(h(r) - \phi)$ is a local spiral phase, $\mathcal{F}_M$ forms an $M$-armed family of congruent intertwined spirals rotated by multiples of $2\pi/M$ (reducing to a single spiral curve when $M = 1$).
-\item The existence persists quantitatively under arbitrary (possibly nowhere-differentiable) Lipschitz perturbations $\tilde u = u + \delta u$ via Banach contraction, and under arbitrary continuous $C^0$ perturbations $\|\tilde u - u\|_\infty < \rho_0/4$ via Brouwer degree.
+\item The existence persists quantitatively under arbitrary (possibly nowhere-differentiable) Lipschitz perturbations $\tilde u = u + \delta u$ via Banach contraction, and under arbitrary continuous $C^0$ perturbations $\|\tilde u - u\|_\infty < \rho_0/4$ via Brouwer degree. By Theorem~\ref{thm:finite-duality}, the Brouwer-degree covering criterion extends directly to non-$C^1$ Lipschitz foliations (such as $u(x,y) = \max(|x|,|y|)$) at finite radius $R > 0$.
 \end{enumerate}
 \end{theorem}
 
@@ -158,7 +158,7 @@ Let $\gamma \subset \R^2$ be a planar Jordan curve.
 
 \subsection{Machine-Checked Formalization in Lean~4}
 
-Every core algebraic identity, certified 3-jet Jacobian derivative, polarized classification theorem, Banach contraction argument, exponential non-existence proof, subexponential equivalence, telescoping pigeonhole theorem, nested-IVT construction, Lebesgue density theorem, and Green--Chebyshev winding-number blowup estimate has been formalized in Lean~4 (\texttt{v4.37.0-rc1}) using Mathlib4. The library disables implicit binders ({\small\texttt{autoImplicit}} and {\small\texttt{relaxedAutoImplicit}} set to \texttt{false}), spans five modules with zero \texttt{sorry} and zero custom axioms, and audits all 32 main theorems strictly on \texttt{propext}, \texttt{Classical.choice}, and \texttt{Quot.sound}. Section~\ref{sec:lean} records the exact 1-to-1 dictionary and scope boundary between the paper and the Lean~4 development.
+Every core algebraic identity, finite-radius duality factorization, certified 3-jet Jacobian derivative, polygonal non-degeneracy witness, polarized classification theorem, Banach contraction argument, exponential non-existence proof, subexponential equivalence, telescoping pigeonhole theorem, nested-IVT construction, Lebesgue density theorem, and Green--Chebyshev winding-number blowup estimate has been formalized in Lean~4 (\texttt{v4.37.0-rc1}) using Mathlib4. The library disables implicit binders ({\small\texttt{autoImplicit}} and {\small\texttt{relaxedAutoImplicit}} set to \texttt{false}), spans five modules with zero \texttt{sorry} and zero custom axioms, and audits all 35 main theorems strictly on \texttt{propext}, \texttt{Classical.choice}, and \texttt{Quot.sound}. Section~\ref{sec:lean} records the exact 1-to-1 dictionary and scope boundary between the paper and the Lean~4 development.
 
 \section{The 4D Rectangle Operator and Unified Similarity Obstruction}\label{sec:rect-basic}
 
@@ -228,15 +228,69 @@ Theorem~\ref{thm:sim-obs} simultaneously explains the degeneracy of concentric c
 
 For completeness, the transverse 4D Banach contraction lemma from~\cite{Salikhzyanov2026Picket} generalizes immediately from squares to arbitrary diagonal angles $\alpha \in (0,\pi)$ (using the uniform bound $\|F_\alpha(E)\|_\infty \le 6M$ of Lemma~\ref{lem:para}(2)): if $\|L_\alpha(u)^{-1}\|_{\ell^\infty\to\ell^\infty} \le C_L$, initial defects are bounded by $\eta$, nonlinear remainders on $[-h,h]$ are $\lambda$-Lipschitz, and $6 C_L \lambda \le 1/2$, $12 C_L \eta \le h$, then there exists a unique $s^* \in [-12 C_L\eta, 12 C_L\eta]^4$ solving $F_\alpha(C_k(s_k^*)) = 0$ (\leanid{RectRigidity.lemma_4D_rect_contraction}).
 
-\section{The Complex Rigidity PDE \texorpdfstring{$\partial_z^2(e^{2i\theta}) = 0$}{dz2(exp(2i theta)) = 0} and Classification}\label{sec:rigidity-pde}
+\section{Finite-Radius Duality, the Rigidity PDE \texorpdfstring{$\partial_z^2(e^{2i\theta}) = 0$}{dz2(exp(2i theta)) = 0}, and Classification}\label{sec:rigidity-pde}
 
-Theorem~\ref{thm:sim-obs} proves that every 1-parameter similarity-group orbit family forces the 4D rectangle Jacobian to degenerate. We now show the \emph{converse}: for a smooth planar foliation $u : \Omega \to \R$ ($\nabla u \neq 0$), the inverted evaluation map
+Theorem~\ref{thm:sim-obs} proves that every 1-parameter similarity-group orbit family forces the 4D rectangle Jacobian to degenerate. We now invert the problem via the evaluation map
 \begin{align*}
 \Psi_\alpha(c_x,c_y,R,a) &:= \bigl(u(P_0), u(P_1), u(P_2), u(P_3)\bigr), \\
 P_0 = c + R e_r(a),\quad P_1 &= c + R e_r(a-\alpha),\quad
 P_2 = c - R e_r(a),\quad P_3 = c - R e_r(a-\alpha),
 \end{align*}
-is locally non-degenerate everywhere outside the four similarity-orbit families, and its leading Jacobian determinant is governed by a universal complex PDE.
+establishing first an exact global duality identity between $D\Psi_\alpha$ and $L_\alpha$ at arbitrary finite radius $R > 0$, and then passing to the infinitesimal $R \to 0$ limit to obtain the universal complex rigidity PDE and its complete classification.
+
+\subsection{Exact Finite-Radius Duality and Complex Polynomial Form}
+
+\begin{theorem}[Exact Finite-Radius Duality Identity and Polynomial Form]\label{thm:finite-duality}
+Let $\alpha \in (0,\pi)$, $q = (c_x, c_y, R, a) \in \Qspace_\alpha$ ($R > 0$), and suppose $u : \Omega \to \R$ is Fr\'echet-differentiable at the four vertices $P_k = Q_\alpha(c_x,c_y,R,a)_k$ ($k \in \{0,1,2,3\}$) with gradients $g_k := \nabla u(P_k)$. Then:
+\begin{enumerate}
+\item \emph{(Exact matrix duality.)} The $4\times 4$ Jacobian $D\Psi_\alpha(q)$ factors identically as
+\[
+D\Psi_\alpha(q)
+= \operatorname{diag}(1,-1,1,-1)\, L_\alpha(g_0,g_1,g_2,g_3)^\top
+\begin{pmatrix}
+1 & 0 & 0 & 0 \\
+0 & 1 & 0 & 0 \\
+0 & 0 & -\cos a & R\sin a \\
+0 & 0 & -\sin a & -R\cos a
+\end{pmatrix},
+\]
+and consequently (independently of $a$!)
+\begin{equation}\label{eq:finite-duality}
+\det D\Psi_\alpha(c, R, a)
+= R \cdot \det L_\alpha\bigl(\nabla u(P_0), \nabla u(P_1), \nabla u(P_2), \nabla u(P_3)\bigr).
+\end{equation}
+\item \emph{(Complex bilinear-polynomial form.)} Writing $g_k = |g_k|(\cos\theta_k, \sin\theta_k)$, $w_k := e^{2i\theta_k} \in S^1$, and $A := e^{i\alpha}$, define the bilinear-quadratic polynomial
+\begin{equation}\label{eq:poly-rigidity}
+\mathcal{P}_\alpha(w_0,w_1,w_2,w_3)
+:= (A - 1)^2(w_0 w_1 + w_2 w_3)
+ + (A + 1)^2(w_0 w_3 + w_1 w_2)
+ - 4(w_0 w_2 + A^2 w_1 w_3).
+\end{equation}
+Then identically
+\begin{equation}\label{eq:det-poly}
+\det D\Psi_\alpha(c, R, a)
+= \frac{R}{4}\Bigl(\prod_{k=0}^{3} |\nabla u(P_k)|\Bigr)\,
+  e^{-i(\theta_0 + \theta_1 + \theta_2 + \theta_3 + \alpha)}\,
+  \mathcal{P}_\alpha(w_0,w_1,w_2,w_3).
+\end{equation}
+In particular, whenever $\nabla u(P_k) \neq 0$ for every $k \in \{0,1,2,3\}$, vanishing of $\det D\Psi_\alpha(c,R,a)$ is equivalent to $\mathcal{P}_\alpha(w_0,w_1,w_2,w_3) = 0$.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+Direct matrix multiplication using $\cos(a-\alpha) = \cos a\cos\alpha + \sin a\sin\alpha$ and $\sin(a-\alpha) = \sin a\cos\alpha - \cos a\sin\alpha$ confirms the factorization in~(1). Since $\det\operatorname{diag}(1,-1,1,-1) = 1$, $\det(L_\alpha^\top) = \det L_\alpha$, and the lower-right $2\times 2$ block has determinant $R(\cos^2 a + \sin^2 a) = R$, taking determinants yields~\eqref{eq:finite-duality} (\leanid{RectRigidity.det_psiGradJac_eq_R_mul_det_rectMat}). Combining~\eqref{eq:finite-duality} with Theorem~\ref{thm:det-trig} and rewriting $\sin$ and $\cos$ in terms of $e^{\pm i\theta_k}$ and $A = e^{i\alpha}$ yields
+\begin{align*}
+\mathcal{P}_\alpha(w_0,w_1,w_2,w_3)
+&= 8\,e^{i(\theta_0+\theta_1+\theta_2+\theta_3+\alpha)}
+\Bigl(\sin(\theta_0-\theta_2)\sin(\theta_1-\theta_3) \\
+&\qquad + \cos(\theta_0-\theta_2)\cos(\theta_1-\theta_3)\cos\alpha
+  - \cos(\theta_0+\theta_2-\theta_1-\theta_3-\alpha)\Bigr)
+\end{align*}
+(\leanid{RectRigidity.polyRigidity_eq_eight_phase_trig}), giving~\eqref{eq:det-poly}.
+\end{proof}
+
+\begin{remark}[Structural explanation of $|\nabla u|$-invariance]
+Equation~\eqref{eq:det-poly} immediately explains why all derivatives of $\phi = \ln|\nabla u|$ cancel identically in Theorem~\ref{thm:complex-pde} below: the gradient magnitudes factor out globally as $\prod_{k=0}^3 |\nabla u(P_k)|$ at every finite radius $R > 0$ \emph{before} any Taylor expansion in $R$, leaving only the direction field $w = e^{2i\theta}$. Moreover, Theorem~\ref{thm:finite-duality} requires only single-point Fr\'echet differentiability at the four vertices, opening the door to non-$C^1$ Lipschitz and polygonal foliations (Corollary~\ref{cor:c01-finite-radius}).
+\end{remark}
 
 \subsection{Exact Leading \texorpdfstring{$R^3$}{R3} Expansion via Walsh--Hadamard Reduction}
 
@@ -487,6 +541,22 @@ Under the hypotheses of Theorem~\ref{thm:inverted-picket}, set $\rho_0 := r_0/(2
 \end{theorem}
 \begin{proof}
 Since $\frac{1}{2M} \le \frac{\rho_0}{4}$, Lemma~\ref{lem:lattice-hit} produces a lattice point $y_* \in (\frac{1}{M}\Z)^4 \cap \overline{B}_\infty(\Psi_\alpha(q_0), \rho_0/4)$. By Theorem~\ref{thm:banach-cube}, $K := \Psi_\alpha^{-1}(\overline{B}_\infty(y_*, \rho_0/2)) \subset \overline{B}_\infty(q_0, r_0)$ is homeomorphic to the closed 4-cube $\overline{B}_\infty(y_*, \rho_0/2)$ via $\Psi_\alpha$. Consider the linear homotopy $H_t := (1-t)\Psi_\alpha + t\tilde\Psi_\alpha$ on $K$. For every $q \in \partial K$, $\|\Psi_\alpha(q) - y_*\|_\infty = \rho_0/2$, while $\|\tilde\Psi_\alpha(q) - \Psi_\alpha(q)\|_\infty \le \|\tilde u - u\|_\infty < \rho_0/4$. Thus $H_t(q) \neq y_*$ on $\partial K$ for all $t \in [0,1]$, so by homotopy invariance of the Brouwer degree, $\deg(\tilde\Psi_\alpha, \operatorname{int}(K), y_*) = \deg(\Psi_\alpha, \operatorname{int}(K), y_*) = \pm 1 \neq 0$, yielding $q^* \in \operatorname{int}(K)$ with $\tilde\Psi_\alpha(q^*) = y_* \in (\frac{1}{M}\Z)^4$.
+\end{proof}
+
+\begin{corollary}[Finite-Radius $C^{0,1}$ Non-Smooth Criterion and Polygonal $\ell^\infty$ Witness]\label{cor:c01-finite-radius}\leavevmode
+\begin{enumerate}
+\item \emph{(Lipschitz foliations without $C^1$ regularity.)} Let $u \in C^{0,1}(\Omega)$ be any Lipschitz foliation (possibly nowhere $C^1$), and let $\alpha \in (0,\pi)$. Suppose there exists a single rectangle $q_0 = (c_0, R_0, a_0) \in \Qspace_\alpha$ whose four vertices $P_k$ lie in the Fr\'echet-differentiability set of $u$ (full 2D measure by Rademacher's theorem) with $\nabla u(P_k) \neq 0$ and $\mathcal{P}_\alpha(w_0,w_1,w_2,w_3) \neq 0$. Then there exists $\rho_0 > 0$ such that $\Psi_\alpha(\Qspace_\alpha)$ covers $\overline{B}_\infty(\Psi_\alpha(q_0), \rho_0/2)$ with Brouwer degree $\pm 1$; consequently, for every $M \ge 1/\rho_0$ and every continuous perturbation $\tilde u$ with $\|\tilde u - u\|_\infty < \rho_0/8$, the level-set picket fence $\tilde u^{-1}(\frac{1}{M}\Z)$ contains a non-degenerate inscribed rectangle of diagonal angle $\alpha$.
+\item \emph{(Polygonal $\ell^\infty$ witness $u(x,y) = \max(|x|,|y|)$.)} Although $u(x,y) = \max(|x|,|y|)$ is piecewise linear (so $\partial_z^2(e^{2i\theta}) \equiv 0$ locally everywhere off $\{|x|=|y|\}$), at $c_0 = (1,1)$, $R_0 = \frac{1}{2}$, and $a_0 = -\frac{\pi}{4} + \frac{\alpha}{2}$ for \textbf{every} $\alpha \in (0,\pi)$, vertices $P_0, P_1$ lie strictly in the East cone $\{x > |y|\}$ ($\nabla u = (1,0)$) and $P_2, P_3$ lie strictly in the North cone $\{y > |x|\}$ ($\nabla u = (0,1)$), giving
+\[
+\det D\Psi_\alpha\Bigl(1, 1, \tfrac{1}{2}, -\tfrac{\pi}{4} + \tfrac{\alpha}{2}\Bigr)
+= 2\sin^2\!\frac{\alpha}{2} > 0
+\qquad \forall\,\alpha \in (0,\pi),
+\]
+so both $u$ and all sufficiently small continuous perturbations admit inscribed rectangles of every aspect ratio $\tan(\alpha/2) \in (0,\infty)$.
+\end{enumerate}
+\end{corollary}
+\begin{proof}
+For~(1), by Theorem~\ref{thm:finite-duality}, $L := D\Psi_\alpha(q_0)$ is invertible ($\det L \neq 0$). Single-point Fr\'echet differentiability gives $\Psi_\alpha(q_0 + x) - \Psi_\alpha(q_0) - Lx = o(\|x\|_\infty)$, so choose $r_0 \in (0, R_0)$ with $\|\Psi_\alpha(q_0+x) - \Psi_\alpha(q_0) - Lx\|_\infty \le \frac{1}{4\|L^{-1}\|_\infty}\|x\|_\infty$ for $\|x\|_\infty \le r_0$, and set $\rho_0 := r_0 / \|L^{-1}\|_\infty$ and $K := q_0 + L^{-1}(\overline{B}_\infty(0, \rho_0))$. On $\partial K$, $\|Lx\|_\infty = \rho_0$ and $\|x\|_\infty \le r_0$, hence $\|\Psi_\alpha(q) - (\Psi_\alpha(q_0) + Lx)\|_\infty \le \rho_0/4$. For any $y \in \overline{B}_\infty(\Psi_\alpha(q_0), \rho_0/2)$ and any continuous $\tilde u$ with $\|\tilde u - u\|_\infty < \rho_0/8$, the linear homotopy $H_t(q) := (1-t)(\Psi_\alpha(q_0) + L(q-q_0)) + t\tilde\Psi_\alpha(q)$ stays at distance $\ge \rho_0 - \rho_0/2 - \rho_0/4 - \rho_0/8 = \rho_0/8 > 0$ from $y$ on $\partial K$, so $\deg(\tilde\Psi_\alpha, \operatorname{int}(K), y) = \operatorname{sgn}(\det L) = \pm 1 \neq 0$; Lemma~\ref{lem:lattice-hit} then supplies a lattice hit for every $M \ge 1/\rho_0$. Part~(2) is verified directly for all $\alpha \in (0,\pi)$ in \leanid{RectRigidity.linf_square_foliation_nondegenerate}.
 \end{proof}
 
 \begin{figure}[htbp]
@@ -864,13 +934,13 @@ Combining Theorems~\ref{thm:pos-area}, \ref{thm:winding-blowup}, and Asano--Ike~
 
 \section{Machine-Checked Verification in Lean~4}\label{sec:lean}
 
-The 32 core algebraic, analytic, measure-theoretic, and 1-dimensional topological results listed in Table~\ref{tab:lean-map} have been formally verified in Lean~4 (\texttt{v4.37.0-rc1}) using Mathlib4, organized into five library modules inside \texttt{rect\_lean/RectRigidity/} totaling 3,353 lines (3,409 lines including the root import and axiom-audit driver). Compilation runs with \texttt{autoImplicit = false} and \texttt{relaxedAutoImplicit = false}; static checks confirm zero occurrences of \texttt{sorry}, \texttt{axiom}, \texttt{admit}, \texttt{native\_decide}, or \texttt{unsafe}, and \texttt{AuditAxioms.lean} verifies via \texttt{\#print axioms} that all 32 audited declarations depend strictly on \texttt{propext}, \texttt{Classical.choice}, and \texttt{Quot.sound}.
+The 35 core algebraic, analytic, measure-theoretic, and 1-dimensional topological results listed in Table~\ref{tab:lean-map} have been formally verified in Lean~4 (\texttt{v4.37.0-rc1}) using Mathlib4, organized into five library modules inside \texttt{rect\_lean/RectRigidity/} totaling 3,567 lines (3,626 lines including the root import and axiom-audit driver). Compilation runs with \texttt{autoImplicit = false} and \texttt{relaxedAutoImplicit = false}; static checks confirm zero occurrences of \texttt{sorry}, \texttt{axiom}, \texttt{admit}, \texttt{native\_decide}, or \texttt{unsafe}, and \texttt{AuditAxioms.lean} verifies via \texttt{\#print axioms} that all 35 audited declarations depend strictly on \texttt{propext}, \texttt{Classical.choice}, and \texttt{Quot.sound}.
 
 To document the formalization boundary with complete precision:
 \begin{itemize}
-\item \emph{End-to-end verified results:} All statements in \texttt{RectBasic.lean}, \texttt{InvertedPicket.lean} (including vertex distinctness for $\alpha \in (0,\pi)$), \texttt{SpiralTheorem.lean} (including Theorems~\ref{thm:exp-no-rect}, \ref{thm:exp-countable}(1), \ref{thm:subexp-equiv}, \ref{thm:step1-gamma}, \ref{thm:pigeonhole}, and the Step~3 nested-IVT construction Theorem~\ref{thm:nested-ivt}(2) with explicit circumradius $R^* > 0$ and distinct vertices), \texttt{GlobalDichotomy.lean} (Theorem~\ref{thm:pos-area} via Mathlib's Lebesgue density theorem, the \texttt{HasDerivAt} identity in Theorem~\ref{thm:winding-blowup}(1), and the Bochner-integral bound in Theorem~\ref{thm:winding-blowup}(3)), plus the certified partial-derivative bridge \leanid{psiJetJac_hasDerivAt} and full odd-polynomial $R$-expansion \leanid{det_DPsi_leading_R3} of Theorem~\ref{thm:R3-expansion} are machine-checked end to end.
+\item \emph{End-to-end verified results:} All statements in \texttt{RectBasic.lean}, \texttt{InvertedPicket.lean} (including vertex distinctness for $\alpha \in (0,\pi)$), \texttt{SpiralTheorem.lean} (including Theorems~\ref{thm:exp-no-rect}, \ref{thm:exp-countable}(1), \ref{thm:subexp-equiv}, \ref{thm:step1-gamma}, \ref{thm:pigeonhole}, and the Step~3 nested-IVT construction Theorem~\ref{thm:nested-ivt}(2) with explicit circumradius $R^* > 0$ and distinct vertices), \texttt{GlobalDichotomy.lean} (Theorem~\ref{thm:pos-area} via Mathlib's Lebesgue density theorem, the \texttt{HasDerivAt} identity in Theorem~\ref{thm:winding-blowup}(1), and the Bochner-integral bound in Theorem~\ref{thm:winding-blowup}(3)), plus the exact finite-radius duality and polynomial factorization of Theorem~\ref{thm:finite-duality}, the certified polygonal $\ell^\infty$ witness of Corollary~\ref{cor:c01-finite-radius}(2), and the certified partial-derivative bridge \leanid{psiJetJac_hasDerivAt} and odd-polynomial $R$-expansion \leanid{det_DPsi_leading_R3} of Theorem~\ref{thm:R3-expansion} are machine-checked end to end.
 \item \emph{Algebraic cores of differential steps:} In \texttt{RigidityPDE.lean}, Lean verifies the exact jet-elimination identity (\leanid{rigidity_integrability_complex_pde}), the complete algebraic classification of the polarized equation (\leanid{rigidity_classification_polarized}), the ellipse 3-jet evaluation (\leanid{ellipse_nondegenerate_R3}), and the pointwise vanishing equivalence of the polar spiral rational invariant (\leanid{polar_spiral_rigidity_iff_exponential}), while the $C^3$ Taylor remainder $o(R^3)$, Schwarz integrability derivation, $\C^2$ identity-theorem polarization, and polar Wirtinger differentiation are proved analytically in Section~\ref{sec:rigidity-pde}. Likewise, the shoelace bound in Theorem~\ref{thm:winding-blowup}(2) and Green's identity linking $\oint\lambda$ to $\iint_D W\,dz$ are treated analytically on paper.
-\item \emph{Paper-only corollaries:} Theorem~\ref{thm:inverted-C0} (4D Brouwer degree), Theorem~\ref{thm:exp-countable}(2) (harmonic maximum principle and real-analytic zero-locus countability), and Theorem~\ref{thm:subexp-squares}(1) (2D Brouwer plane-crossing lemma, along with the $C^1$ monotone-slope Step~2 branch of Theorem~\ref{thm:nested-ivt}(2)) are proved analytically on top of the Lean-verified foundations.
+\item \emph{Paper-only corollaries:} Theorem~\ref{thm:inverted-C0} and Corollary~\ref{cor:c01-finite-radius}(1) (using 4D Brouwer degree and Rademacher's theorem), Theorem~\ref{thm:exp-countable}(2) (harmonic maximum principle and real-analytic zero-locus countability), and Theorem~\ref{thm:subexp-squares}(1) (the 2D Brouwer plane-crossing lemma and the $C^1$ monotone-slope Step~2 branch of Theorem~\ref{thm:nested-ivt}(2)) are proved analytically on top of the Lean-verified foundations.
 \end{itemize}
 Table~\ref{tab:lean-map} records the exact 1-to-1 correspondence between manuscript results and audited Lean~4 declarations.
 
@@ -878,8 +948,10 @@ Table~\ref{tab:lean-map} records the exact 1-to-1 correspondence between manuscr
 \centering
 \scriptsize
 \renewcommand{\leanid}[1]{\nolinkurl{#1}}
-\renewcommand{\arraystretch}{0.96}
-\begin{tabular}{@{}ll>{\raggedright\arraybackslash}p{9.4cm}@{}}
+\renewcommand{\arraystretch}{0.88}
+\setlength{\aboverulesep}{1.2pt}
+\setlength{\belowrulesep}{1.2pt}
+\begin{tabular}{@{}ll>{\raggedright\arraybackslash}p{9.2cm}@{}}
 \toprule
 \textbf{Paper Result} & \textbf{Lean~4 Module} & \textbf{Verified Declaration(s)} \\
 \midrule
@@ -888,11 +960,13 @@ Theorem~\ref{thm:det-trig} & \texttt{RectBasic.lean} & \leanid{det_rectMat_trig}
 Theorem~\ref{thm:sim-obs} & \texttt{RectBasic.lean} & \leanid{det_rectMat_similarity_obstruction} \\
 4D Rect.\ Contraction & \texttt{RectBasic.lean} & \leanid{lemma_4D_rect_contraction} \\
 \midrule
+Theorem~\ref{thm:finite-duality} & \texttt{RigidityPDE.lean} & \leanid{det_psiGradJac_eq_R_mul_det_rectMat}, \leanid{polyRigidity_eq_eight_phase_trig} \\
 Theorem~\ref{thm:R3-expansion} & \texttt{RigidityPDE.lean} & \leanid{det_walshRectMat}, \leanid{psiJetJac_hasDerivAt}, \leanid{det_DPsi_leading_R3} \\
 Theorem~\ref{thm:complex-pde} (alg.\ core) & \texttt{RigidityPDE.lean} & \leanid{rigidity_integrability_complex_pde} \\
 Theorem~\ref{thm:classification} (alg.\ core) & \texttt{RigidityPDE.lean} & \leanid{rigidity_classification_polarized} \\
 Proposition~\ref{prop:ellipses} & \texttt{RigidityPDE.lean} & \leanid{ellipse_nondegenerate_R3}, \leanid{ellipse_nondegenerate_square_R3} \\
 Theorem~\ref{thm:polar-collapse} (alg.\ core) & \texttt{RigidityPDE.lean} & \leanid{polar_spiral_rigidity_iff_exponential} \\
+Corollary~\ref{cor:c01-finite-radius}(2) & \texttt{RigidityPDE.lean} & \leanid{linf_square_foliation_nondegenerate} \\
 \midrule
 Theorem~\ref{thm:banach-cube} & \texttt{InvertedPicket.lean} & \leanid{banach_surjective_open_cube}, \leanid{banach_local_inverse_lip} \\
 Lemma~\ref{lem:lattice-hit} & \texttt{InvertedPicket.lean} & \leanid{lattice_hit_in_closed_cube} \\
@@ -910,7 +984,7 @@ Theorem~\ref{thm:pos-area} & \texttt{GlobalDichotomy.lean} & \leanid{positive_de
 Theorem~\ref{thm:winding-blowup} & \texttt{GlobalDichotomy.lean} & \leanid{liouville_shift_exact}, \leanid{closing_chord_action_bound}, \leanid{winding_sup_blowup_lower_bound} \\
 \bottomrule
 \end{tabular}
-\caption{Complete 1-to-1 correspondence between manuscript results and machine-checked Lean~4 declarations in \texttt{rect\_lean/RectRigidity/} (32/32 audited theorems in \texttt{AuditAxioms.lean} on \texttt{[propext, Classical.choice, Quot.sound]}).}
+\caption{Complete 1-to-1 correspondence between manuscript results and machine-checked Lean~4 declarations in \texttt{rect\_lean/RectRigidity/} (35/35 audited theorems in \texttt{AuditAxioms.lean} on \texttt{[propext, Classical.choice, Quot.sound]}).}
 \label{tab:lean-map}
 \end{table}
 
@@ -926,7 +1000,7 @@ Theorem~\ref{thm:winding-blowup} & \texttt{GlobalDichotomy.lean} & \leanid{liouv
 \noindent\textbf{Data and Code Availability.} All Lean~4 formalization source files, axiom-audit scripts, and LaTeX sources supporting the results of this article are publicly available under the MIT License at {\small\url{https://github.com/tatrew/Similarity-Rigidity-Inscribed-Rectangles}}.
 
 \smallskip
-\noindent\textbf{Use of AI Assistance.} In accordance with scholarly transparency standards, the author acknowledges the use of AI coding and symbolic-computation assistants during algebraic exploration (SymPy verification of the Walsh--Hadamard $R^3$ determinant expansion and numerical rectangle witnesses), Lean~4 tactic engineering, and LaTeX manuscript preparation. All mathematical statements, proofs, and formalized Lean~4 theorems have been independently verified by the author and machine-checked by the Lean~4 kernel (\texttt{v4.37.0-rc1}).
+\noindent\textbf{Use of AI Assistance.} In accordance with scholarly transparency standards, the author acknowledges the use of AI coding and symbolic-computation assistants during algebraic exploration (SymPy verification of the exact finite-radius duality, Walsh--Hadamard $R^3$ determinant expansion, and numerical rectangle witnesses), Lean~4 tactic engineering, and LaTeX manuscript preparation. All mathematical statements, proofs, and formalized Lean~4 theorems have been independently verified by the author and machine-checked by the Lean~4 kernel (\texttt{v4.37.0-rc1}).
 
 \begin{thebibliography}{99}
 

@@ -42,18 +42,18 @@ jobs:
           fi
           echo "Static token check passed: 0 sorry, 0 axiom, 0 admit, 0 native_decide, 0 unsafe."
 
-      - name: Run complete axiom audit (29/29 theorems)
+      - name: Run complete axiom audit (35/35 theorems)
         run: |
           export PATH="$HOME/.elan/bin:$PATH"
-          lake env lean AuditAxioms.lean > audit.out 2>&1 || true
+          lake env lean AuditAxioms.lean > audit.out 2>&1
           cat audit.out
           if grep -qE "sorryAx|ofReduceBool|error:" audit.out; then
             echo "ERROR: Unexpected axiom or Lean error in AuditAxioms.lean!"
             exit 1
           fi
           COUNT=$(tr '\n' ' ' < audit.out | tr -s ' ' | grep -o "depends on axioms: \[propext, Classical.choice, Quot.sound\]" | wc -l | tr -d ' ')
-          echo "Verified clean theorems: $COUNT / 29"
-          if [ "$COUNT" -ne 29 ]; then
-            echo "ERROR: Expected 29 audited theorems, found $COUNT"
+          echo "Verified clean theorems: $COUNT / 35"
+          if [ "$COUNT" -ne 35 ]; then
+            echo "ERROR: Expected 35 audited theorems, found $COUNT"
             exit 1
           fi
