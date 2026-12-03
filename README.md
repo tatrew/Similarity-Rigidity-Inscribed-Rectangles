@@ -1,5 +1,7 @@
 # Similarity Rigidity, the Inverted 4D Picket-Fence, and Inscribed Rectangles on Non-Smooth Spirals
 
+[![Lean 4 Verification](https://github.com/tatrew/Similarity-Rigidity-Inscribed-Rectangles/actions/workflows/lean.yml/badge.svg)](https://github.com/tatrew/Similarity-Rigidity-Inscribed-Rectangles/actions/workflows/lean.yml)
+
 Companion Lean 4 formalization (`v4.37.0-rc1` + Mathlib4) and LaTeX manuscript for:
 
 > **Elmir Salikhzyanov** (QAIRU — Qazaq AI Research University, `elmirelho@gmail.com`)  
