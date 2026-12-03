@@ -35,10 +35,11 @@ between exponential (equiangular) and subexponential polar spirals `Γ(θ) = g(�
    `γ ↦ F₂(R, d, γ) = (h(r₂) - h(r₀)) - (Φ₂ - Φ₀)` is strictly increasing on `[0, π/2]`, with a
    unique root `γ*(R, d) ∈ (0, π/2)` that depends continuously on `(R, d)`.
 6. **Theorem 4.6 (`subexponential_pigeonhole_outer_phase_growth`)**:
-   Elementary telescoping pigeonhole theorem for **EVERY** continuous strictly decreasing `H`
-   with `H(s / 2) - H(s) → +∞` (ZERO differentiability, ZERO convexity, even Cantor-singular!):
-   for every `C > 0` and `s_cap > 0`, there exist `s₀ ∈ (0, s_cap)` and `Δ ∈ (0, s₀)` such that
-   `H(s₀ - Δ) - H(s₀) = C` and `H(s₀) - H(s₀ + Δ) ≥ C / 2`.
+   Elementary $N$-step telescoping pigeonhole theorem for **EVERY** continuous strictly decreasing
+   `H` with `∀ λ ∈ (0, 1), H(λ s) - H(s) → +∞` (ZERO differentiability, ZERO convexity, even
+   Cantor-singular!): for every integer `N ≥ 2`, `C > 0`, and `s_cap > 0`, there exist
+   `s₀ ∈ (0, s_cap)` and `Δ ∈ (0, s₀)` such that `H(s₀ - Δ) - H(s₀) = C` and
+   `H(s₀) - H(s₀ + Δ) ≥ (1 - 1/N) C`.
 7. **Theorem 4.7 (`nested_IVT_inscribed_rectangle_on_spiral`)**:
    Complete 3-variable nested-IVT existence theorem: given ANY continuous strictly decreasing
    polar spiral `g` with inverse `h` and ANY diagonal angle `α ∈ (0, π)`, whenever the outer
@@ -893,22 +894,29 @@ theorem spiral_step1_unique_continuous_gamma
   have hhi_le : t_hi ≤ t₀ + ε / 2 := min_le_right _ _
   constructor <;> linarith
 
-/-- **Theorem 4.6 (Elementary Fibonacci/Telescoping Pigeonhole Theorem for Subexponential Spirals)**:
+/-- **Theorem 4.6 (Generalized $N$-Step Telescoping Pigeonhole Theorem for Subexponential Spirals)**:
 Let `H : ℝ → ℝ` be ANY continuous strictly decreasing function on `(0, s_max)` (ZERO differentiability,
-ZERO convexity — even Cantor-singular!) such that `Tendsto (fun s => H (s / 2) - H s) (𝓝[>] 0) atTop`.
-Then for EVERY `C > 0` and EVERY `s_cap ∈ (0, s_max)`, there exist `s₀ ∈ (0, s_cap)` and
-`Δ ∈ (0, s₀)` such that `s₀ + Δ < s_max`,
-`H (s₀ - Δ) - H s₀ = C`, AND `H s₀ - H (s₀ + Δ) ≥ C / 2`! -/
+ZERO convexity — even Cantor-singular!) such that
+`∀ λ ∈ (0, 1), Tendsto (fun s => H (λ * s) - H s) (𝓝[>] 0) atTop`.
+Then for EVERY integer `N ≥ 2`, EVERY `C > 0`, and EVERY `s_cap ∈ (0, s_max)`, there exist
+`s₀ ∈ (0, s_cap)` and `Δ ∈ (0, s₀)` such that `s₀ + Δ < s_max`,
+`H (s₀ - Δ) - H s₀ = C`, AND `H s₀ - H (s₀ + Δ) ≥ (1 - 1 / N) * C`! -/
 theorem subexponential_pigeonhole_outer_phase_growth
     {s_max : ℝ} {H : ℝ → ℝ}
     (hH_cont : ContinuousOn H (Set.Ioo 0 s_max))
     (hH_anti : StrictAntiOn H (Set.Ioo 0 s_max))
-    (hH_sub : Tendsto (fun s => H (s / 2) - H s) (𝓝[>] 0) atTop)
+    (hH_sub : ∀ lam : ℝ, 0 < lam → lam < 1 →
+      Tendsto (fun s => H (lam * s) - H s) (𝓝[>] 0) atTop)
+    {N : ℕ} (hN : 2 ≤ N)
     {C s_cap : ℝ} (hC : 0 < C) (hs_cap : 0 < s_cap) (hs_cap_lt : s_cap < s_max) :
     ∃ s₀ Δ : ℝ, 0 < s₀ ∧ s₀ < s_cap ∧ 0 < Δ ∧ Δ < s₀ ∧ s₀ + Δ < s_max ∧
-      H (s₀ - Δ) - H s₀ = C ∧ C / 2 ≤ H s₀ - H (s₀ + Δ) := by
+      H (s₀ - Δ) - H s₀ = C ∧ (1 - 1 / (N : ℝ)) * C ≤ H s₀ - H (s₀ + Δ) := by
+  have hN_pos : (0 : ℝ) < (N : ℝ) := by exact_mod_cast (by omega : 0 < N)
+  have hN_ge2 : (2 : ℝ) ≤ (N : ℝ) := by exact_mod_cast hN
+  have hstep_pos : 0 < C / (N : ℝ) := div_pos hC hN_pos
+  have hstep_le : C / (N : ℝ) ≤ C := div_le_self (le_of_lt hC) (by linarith)
   have hH_top : Tendsto H (𝓝[>] 0) atTop := by
-    have hev := (tendsto_atTop.1 hH_sub) 1
+    have hev := (tendsto_atTop.1 (hH_sub (1 / 2) (by norm_num) (by norm_num))) 1
     rw [eventually_nhdsGT_zero_iff] at hev
     obtain ⟨δ, hδ, hδ_prop⟩ := hev
     set r₀ : ℝ := min (δ / 2) (s_cap / 2)
@@ -925,7 +933,7 @@ theorem subexponential_pigeonhole_outer_phase_growth
           have hle : r₀ / (2 : ℝ) ^ k ≤ r₀ := div_le_self (le_of_lt hr₀_pos) hpow1
           linarith [min_le_left (δ / 2) (s_cap / 2)]
         have h1 := hδ_prop (r₀ / (2 : ℝ) ^ k) hk_pos hk_lt_δ
-        have heq : r₀ / (2 : ℝ) ^ (k + 1) = (r₀ / (2 : ℝ) ^ k) / 2 := by
+        have heq : r₀ / (2 : ℝ) ^ (k + 1) = (1 / 2 : ℝ) * (r₀ / (2 : ℝ) ^ k) := by
           rw [pow_succ]; ring
         rw [heq]; push_cast; linarith
     rw [tendsto_atTop]
@@ -939,7 +947,7 @@ theorem subexponential_pigeonhole_outer_phase_growth
     have hgt := hH_anti ⟨hs_pos, hs_lt.trans hrK_lt⟩ ⟨by positivity, hrK_lt⟩ hs_lt
     linarith [hstep K]
   have hnext : ∀ s ∈ Set.Ioo (0 : ℝ) s_cap,
-      ∃ s' ∈ Set.Ioo (0 : ℝ) s, H s' = H s + C / 2 := by
+      ∃ s' ∈ Set.Ioo (0 : ℝ) s, H s' = H s + C / (N : ℝ) := by
     intro s hs
     have hev := (tendsto_atTop.1 hH_top) (H s + C)
     rw [eventually_nhdsGT_zero_iff] at hev
@@ -951,7 +959,7 @@ theorem subexponential_pigeonhole_outer_phase_growth
     have hHa : H s + C ≤ H a := hδ_prop a ha_pos ha_lt_δ
     have hcont_sub : ContinuousOn H (Set.Icc a s) :=
       hH_cont.mono (fun x hx => ⟨lt_of_lt_of_le ha_pos hx.1, lt_of_le_of_lt hx.2 (hs.2.trans hs_cap_lt)⟩)
-    have hmem_val : H s + C / 2 ∈ Set.Icc (H s) (H a) := ⟨by linarith, by linarith⟩
+    have hmem_val : H s + C / (N : ℝ) ∈ Set.Icc (H s) (H a) := ⟨by linarith, by linarith⟩
     obtain ⟨s', hs'_icc, hs'_eq⟩ := intermediate_value_Icc' (le_of_lt ha_lt_s) hcont_sub hmem_val
     refine ⟨s', ⟨lt_of_lt_of_le ha_pos hs'_icc.1,
       lt_of_le_of_ne hs'_icc.2 (fun h => by rw [h] at hs'_eq; linarith)⟩, hs'_eq⟩
@@ -966,9 +974,9 @@ theorem subexponential_pigeonhole_outer_phase_growth
   let t : ℕ → ℝ := fun n => (seq n).1
   have ht_mem : ∀ n, t n ∈ Set.Ioo (0 : ℝ) s_cap := fun n => (seq n).2
   have ht_dec : ∀ n, t (n + 1) < t n := fun n => ((hnext (seq n).1 (seq n).2).choose_spec).1.2
-  have ht_H : ∀ n, H (t (n + 1)) = H (t n) + C / 2 :=
+  have ht_H : ∀ n, H (t (n + 1)) = H (t n) + C / (N : ℝ) :=
     fun n => ((hnext (seq n).1 (seq n).2).choose_spec).2
-  have ht_H_n : ∀ n : ℕ, H (t n) = H (t 0) + (n : ℝ) * (C / 2) := by
+  have ht_H_n : ∀ n : ℕ, H (t n) = H (t 0) + (n : ℝ) * (C / (N : ℝ)) := by
     intro n
     induction n with
     | zero => simp
@@ -980,13 +988,13 @@ theorem subexponential_pigeonhole_outer_phase_growth
     set u : ℝ := min (ε / 2) (s_cap / 2)
     have hu_pos : 0 < u := lt_min (by linarith) (by linarith)
     have hu_lt : u < s_max := lt_of_le_of_lt (min_le_right _ _) (by linarith)
-    obtain ⟨N, hN⟩ := exists_nat_gt ((H u - H (t 0)) / (C / 2) + 1)
-    refine ⟨N, fun n hn => ?_⟩
+    obtain ⟨M, hM⟩ := exists_nat_gt ((H u - H (t 0)) / (C / (N : ℝ)) + 1)
+    refine ⟨M, fun n hn => ?_⟩
     have hH_gt : H u < H (t n) := by
-      have h1 : (H u - H (t 0)) / (C / 2) < (n : ℝ) := by
-        have : (N : ℝ) ≤ (n : ℝ) := by exact_mod_cast hn
+      have h1 : (H u - H (t 0)) / (C / (N : ℝ)) < (n : ℝ) := by
+        have : (M : ℝ) ≤ (n : ℝ) := by exact_mod_cast hn
         linarith
-      have h2 := (div_lt_iff₀ (by linarith : 0 < C / 2)).1 h1
+      have h2 := (div_lt_iff₀ hstep_pos).1 h1
       rw [ht_H_n n]; linarith
     have ht_lt_u : t n < u := by
       by_contra hge
@@ -996,78 +1004,161 @@ theorem subexponential_pigeonhole_outer_phase_growth
       · rw [← heq] at hH_gt; exact lt_irrefl _ hH_gt
     rw [Real.dist_eq, sub_zero, abs_of_pos (ht_mem n).1]
     linarith [min_le_left (ε / 2) (s_cap / 2)]
-  have hevC := (tendsto_atTop.1 hH_sub) (C + 1)
+  set lamN : ℝ := ((N : ℝ) - 1) / (N : ℝ)
+  have hlamN_pos : 0 < lamN := div_pos (by linarith) hN_pos
+  have hlamN_lt : lamN < 1 := (div_lt_one hN_pos).2 (by linarith)
+  have hevC := (tendsto_atTop.1 (hH_sub lamN hlamN_pos hlamN_lt)) (2 * C)
   rw [eventually_nhdsGT_zero_iff] at hevC
   obtain ⟨δC, hδC, hδC_prop⟩ := hevC
   obtain ⟨K, hK⟩ := (Metric.tendsto_atTop.1 ht_zero) δC hδC
-  have hex_m : ∃ m ≥ K, t m - t (m + 1) ≤ t (m + 1) - t (m + 3) := by
+  have hex_m : ∃ m ≥ K, t m - t (m + (N - 1)) ≤ t (m + (N - 1)) - t (m + (2 * N - 1)) := by
     by_contra hnone
-    have hnone' : ∀ m ≥ K, t (m + 1) - t (m + 3) < t m - t (m + 1) := by
+    have hnone' : ∀ m ≥ K, t (m + (N - 1)) - t (m + (2 * N - 1)) < t m - t (m + (N - 1)) := by
       intro m hm
       exact lt_of_not_ge (fun h => hnone ⟨m, hm, h⟩)
-    have hsum_step : ∀ L : ℕ,
-        t (K + 1) + t (K + 2) - t (K + L + 2) - t (K + L + 3) < t K - t (K + L + 1) := by
-      intro L
+    have htelescope : ∀ (p M L : ℕ),
+        ∑ i ∈ Finset.range L, (t (M + i) - t (M + i + p)) =
+          ∑ j ∈ Finset.range p, t (M + j) - ∑ j ∈ Finset.range p, t (M + L + j) := by
+      intro p M L
       induction L with
-      | zero =>
-        have h0 := hnone' K (le_refl K)
-        linarith
+      | zero => simp
       | succ L ih =>
-        have hnext_ineq := hnone' (K + L + 1) (by omega)
-        have hidx1 : K + (L + 1) + 1 = K + L + 2 := by omega
-        have hidx2 : K + (L + 1) + 2 = K + L + 3 := by omega
-        have hidx3 : K + (L + 1) + 3 = K + L + 4 := by omega
-        have hidx4 : K + L + 1 + 1 = K + L + 2 := by omega
-        have hidx5 : K + L + 1 + 3 = K + L + 4 := by omega
-        rw [hidx1, hidx2, hidx3]
-        rw [hidx4, hidx5] at hnext_ineq
+        rw [Finset.sum_range_succ, ih]
+        have hshift : ∑ j ∈ Finset.range p, t (M + (L + 1) + j) -
+            ∑ j ∈ Finset.range p, t (M + L + j) = t (M + L + p) - t (M + L) := by
+          have h1 : ∑ j ∈ Finset.range (p + 1), t (M + L + j) =
+              t (M + L) + ∑ j ∈ Finset.range p, t (M + (L + 1) + j) := by
+            rw [Finset.sum_range_succ']
+            simp only [Nat.add_zero]
+            rw [add_comm]
+            congr 1
+            refine Finset.sum_congr rfl fun j _ =>
+              congrArg t (show M + L + (j + 1) = M + (L + 1) + j by omega)
+          have h2 : ∑ j ∈ Finset.range (p + 1), t (M + L + j) =
+              ∑ j ∈ Finset.range p, t (M + L + j) + t (M + L + p) :=
+            Finset.sum_range_succ _ _
+          linarith
         linarith
-    have h2_le : 2 * t (K + 2) ≤ t K := by
+    have hsum_step : ∀ L : ℕ, 1 ≤ L →
+        ∑ j ∈ Finset.range N, t (K + (N - 1) + j) -
+          ∑ j ∈ Finset.range N, t (K + (N - 1) + L + j) <
+        ∑ j ∈ Finset.range (N - 1), t (K + j) -
+          ∑ j ∈ Finset.range (N - 1), t (K + L + j) := by
+      intro L hL
+      rw [← htelescope N (K + (N - 1)) L, ← htelescope (N - 1) K L]
+      refine Finset.sum_lt_sum_of_nonempty (Finset.nonempty_range_iff.2 (by omega)) fun i _ => ?_
+      have hi := hnone' (K + i) (by omega)
+      have h1 : K + (N - 1) + i = (K + i) + (N - 1) := by omega
+      have h2 : (K + i) + (N - 1) + N = (K + i) + (2 * N - 1) := by omega
+      rw [h1, h2]
+      exact hi
+    have hN_le : (N : ℝ) * t (K + (2 * N - 2)) ≤ ((N : ℝ) - 1) * t K := by
       by_contra hgt
       have hgt' := lt_of_not_ge hgt
-      set gap : ℝ := 2 * t (K + 2) - t K
+      set gap : ℝ := (N : ℝ) * t (K + (2 * N - 2)) - ((N : ℝ) - 1) * t K
       have hgap_pos : 0 < gap := by linarith
-      obtain ⟨N, hN⟩ := (Metric.tendsto_atTop.1 ht_zero) (gap / 3) (by linarith)
-      have hL := hsum_step N
-      have h1 : t (K + N + 2) < gap / 3 := by
-        have := hN (K + N + 2) (by omega)
-        simpa [Real.dist_eq, abs_of_pos (ht_mem _).1] using this
-      have h2 : t (K + N + 3) < gap / 3 := by
-        have := hN (K + N + 3) (by omega)
-        simpa [Real.dist_eq, abs_of_pos (ht_mem _).1] using this
-      have h3 : 0 < t (K + N + 1) := (ht_mem (K + N + 1)).1
-      have h4 : t (K + 2) < t (K + 1) := ht_dec (K + 1)
+      obtain ⟨L0, hL0⟩ := (Metric.tendsto_atTop.1 ht_zero) (gap / ((N : ℝ) + 1)) (by positivity)
+      set L := max L0 1
+      have hL1 : 1 ≤ L := le_max_right _ _
+      have hstep_L := hsum_step L hL1
+      have hLHS_ge : (N : ℝ) * t (K + (2 * N - 2)) ≤
+          ∑ j ∈ Finset.range N, t (K + (N - 1) + j) := by
+        calc (N : ℝ) * t (K + (2 * N - 2))
+            = ∑ _j ∈ Finset.range N, t (K + (2 * N - 2)) := by
+                simp [Finset.sum_const, nsmul_eq_mul]
+          _ ≤ ∑ j ∈ Finset.range N, t (K + (N - 1) + j) := by
+                refine Finset.sum_le_sum fun j hj => ?_
+                have hj' : j < N := Finset.mem_range.1 hj
+                exact ht_anti.antitone (by omega)
+      have hRHS_le : ∑ j ∈ Finset.range (N - 1), t (K + j) ≤ ((N : ℝ) - 1) * t K := by
+        calc ∑ j ∈ Finset.range (N - 1), t (K + j)
+            ≤ ∑ _j ∈ Finset.range (N - 1), t K := by
+                refine Finset.sum_le_sum fun j _ => ht_anti.antitone (by omega)
+          _ = ((N - 1 : ℕ) : ℝ) * t K := by simp [Finset.sum_const, nsmul_eq_mul]
+          _ = ((N : ℝ) - 1) * t K := by rw [Nat.cast_sub (by omega : 1 ≤ N)]; simp
+      have htail1_lt : ∑ j ∈ Finset.range N, t (K + (N - 1) + L + j) < gap := by
+        have hsum_le : ∑ j ∈ Finset.range N, t (K + (N - 1) + L + j) ≤
+            (N : ℝ) * (gap / ((N : ℝ) + 1)) := by
+          calc ∑ j ∈ Finset.range N, t (K + (N - 1) + L + j)
+              ≤ ∑ _j ∈ Finset.range N, (gap / ((N : ℝ) + 1)) := by
+                  refine Finset.sum_le_sum fun j _ => ?_
+                  have hgeL0 : L0 ≤ K + (N - 1) + L + j := le_trans (le_max_left L0 1) (by omega)
+                  have hd := hL0 (K + (N - 1) + L + j) hgeL0
+                  rw [Real.dist_eq, sub_zero, abs_of_pos (ht_mem _).1] at hd
+                  exact le_of_lt hd
+            _ = (N : ℝ) * (gap / ((N : ℝ) + 1)) := by simp [Finset.sum_const, nsmul_eq_mul]
+        have hlt_gap : (N : ℝ) * (gap / ((N : ℝ) + 1)) < gap := by
+          have h1 : (N : ℝ) / ((N : ℝ) + 1) < 1 := (div_lt_one (by linarith)).2 (by linarith)
+          have h2 : (N : ℝ) * (gap / ((N : ℝ) + 1)) = ((N : ℝ) / ((N : ℝ) + 1)) * gap := by ring
+          rw [h2]; nlinarith
+        linarith
+      have htail2_nonneg : 0 ≤ ∑ j ∈ Finset.range (N - 1), t (K + L + j) :=
+        Finset.sum_nonneg fun j _ => le_of_lt (ht_mem _).1
+      linarith
+    have ht_le_lam : t (K + (2 * N - 2)) ≤ lamN * t K := by
+      have h1 : t (K + (2 * N - 2)) ≤ (((N : ℝ) - 1) * t K) / (N : ℝ) :=
+        (le_div_iff₀ hN_pos).2 (by linarith)
+      have h2 : (((N : ℝ) - 1) * t K) / (N : ℝ) = lamN * t K := by simp only [lamN]; ring
       linarith
     have htK_lt : t K < δC := by
       have := hK K (le_refl K)
       simpa [Real.dist_eq, abs_of_pos (ht_mem K).1] using this
-    have hC1 : C + 1 ≤ H (t K / 2) - H (t K) := hδC_prop (t K) (ht_mem K).1 htK_lt
-    have hH_le : H (t K / 2) ≤ H (t (K + 2)) :=
-      hH_anti.antitoneOn ⟨(ht_mem (K + 2)).1, (ht_mem (K + 2)).2.trans hs_cap_lt⟩
-        ⟨by linarith [(ht_mem K).1], by linarith [(ht_mem K).2, hs_cap_lt]⟩
-        (by linarith)
-    have hH2 : H (t (K + 2)) = H (t K) + C := by
-      rw [ht_H (K + 1), ht_H K]; ring
+    have hC2 : 2 * C ≤ H (lamN * t K) - H (t K) := hδC_prop (t K) (ht_mem K).1 htK_lt
+    have hlam_mem : lamN * t K ∈ Set.Ioo (0 : ℝ) s_max := by
+      refine ⟨mul_pos hlamN_pos (ht_mem K).1, ?_⟩
+      have : lamN * t K < 1 * t K := mul_lt_mul_of_pos_right hlamN_lt (ht_mem K).1
+      linarith [(ht_mem K).2, hs_cap_lt]
+    have hH_le : H (lamN * t K) ≤ H (t (K + (2 * N - 2))) :=
+      hH_anti.antitoneOn ⟨(ht_mem (K + (2 * N - 2))).1, (ht_mem (K + (2 * N - 2))).2.trans hs_cap_lt⟩
+        hlam_mem ht_le_lam
+    have hH_diff : H (t (K + (2 * N - 2))) - H (t K) < 2 * C := by
+      rw [ht_H_n (K + (2 * N - 2)), ht_H_n K]
+      have hcast : ((K + (2 * N - 2) : ℕ) : ℝ) - (K : ℝ) = 2 * (N : ℝ) - 2 := by
+        rw [Nat.cast_add, Nat.cast_sub (by omega : 2 ≤ 2 * N)]
+        push_cast; ring
+      have hmul : (((K + (2 * N - 2) : ℕ) : ℝ) - (K : ℝ)) * (C / (N : ℝ)) =
+          2 * C - 2 * (C / (N : ℝ)) := by
+        rw [hcast]
+        field_simp [ne_of_gt hN_pos]
+      linarith
     linarith
   obtain ⟨m, _, hm⟩ := hex_m
-  set s₀ := t (m + 1)
-  set Δ := t (m + 1) - t (m + 3)
+  set s₀ := t (m + (N - 1))
+  set Δ := t (m + (N - 1)) - t (m + (2 * N - 1))
   have hs0_lt_half : s₀ ≤ s_cap / 2 := by
-    have hle : t (m + 1) < t 0 := ht_anti (Nat.zero_lt_succ m)
+    have hle : t (m + (N - 1)) < t 0 := ht_anti (by omega : 0 < m + (N - 1))
     have ht0 : t 0 = s_cap / 2 := rfl
     linarith
-  have hΔ_pos : 0 < Δ := sub_pos.2 (ht_anti (by omega : m + 1 < m + 3))
-  have hΔ_lt_s0 : Δ < s₀ := by simp only [Δ, s₀]; linarith [(ht_mem (m + 3)).1]
+  have hΔ_pos : 0 < Δ := sub_pos.2 (ht_anti (by omega : m + (N - 1) < m + (2 * N - 1)))
+  have hΔ_lt_s0 : Δ < s₀ := by simp only [Δ, s₀]; linarith [(ht_mem (m + (2 * N - 1))).1]
   have hsum_lt_max : s₀ + Δ < s_max := by linarith [hs0_lt_half, hs_cap_lt]
-  refine ⟨s₀, Δ, (ht_mem (m + 1)).1, (ht_mem (m + 1)).2, hΔ_pos, hΔ_lt_s0, hsum_lt_max, ?_, ?_⟩
-  · have hsub : s₀ - Δ = t (m + 3) := by simp only [s₀, Δ]; ring
-    rw [hsub, ht_H (m + 2), ht_H (m + 1)]
-    ring
+  refine ⟨s₀, Δ, (ht_mem (m + (N - 1))).1, (ht_mem (m + (N - 1))).2, hΔ_pos, hΔ_lt_s0,
+    hsum_lt_max, ?_, ?_⟩
+  · have hsub : s₀ - Δ = t (m + (2 * N - 1)) := by simp only [s₀, Δ]; ring
+    rw [hsub, ht_H_n (m + (2 * N - 1)), ht_H_n (m + (N - 1))]
+    have hcast : ((m + (2 * N - 1) : ℕ) : ℝ) - ((m + (N - 1) : ℕ) : ℝ) = (N : ℝ) := by
+      rw [Nat.cast_add, Nat.cast_add, Nat.cast_sub (by omega : 1 ≤ 2 * N),
+        Nat.cast_sub (by omega : 1 ≤ N)]
+      push_cast; ring
+    have hmul : (((m + (2 * N - 1) : ℕ) : ℝ) - ((m + (N - 1) : ℕ) : ℝ)) * (C / (N : ℝ)) = C := by
+      rw [hcast]
+      field_simp [ne_of_gt hN_pos]
+    linarith
   · have hge_tm : t m ≤ s₀ + Δ := by simp only [s₀, Δ]; linarith
     have hH_le : H (s₀ + Δ) ≤ H (t m) :=
       hH_anti.antitoneOn ⟨(ht_mem m).1, (ht_mem m).2.trans hs_cap_lt⟩
-        ⟨by linarith [(ht_mem (m + 1)).1, hΔ_pos], hsum_lt_max⟩ hge_tm
-    have hH1 : H s₀ - H (t m) = C / 2 := by simp only [s₀]; linarith [ht_H m]
+        ⟨by linarith [(ht_mem (m + (N - 1))).1, hΔ_pos], hsum_lt_max⟩ hge_tm
+    have hH1 : H s₀ - H (t m) = (1 - 1 / (N : ℝ)) * C := by
+      simp only [s₀]
+      rw [ht_H_n (m + (N - 1)), ht_H_n m]
+      have hcast : ((m + (N - 1) : ℕ) : ℝ) - (m : ℝ) = (N : ℝ) - 1 := by
+        rw [Nat.cast_add, Nat.cast_sub (by omega : 1 ≤ N)]
+        push_cast; ring
+      have hmul : (((m + (N - 1) : ℕ) : ℝ) - (m : ℝ)) * (C / (N : ℝ)) =
+          (1 - 1 / (N : ℝ)) * C := by
+        rw [hcast]
+        field_simp [ne_of_gt hN_pos]
+      linarith
     linarith
 
 /-- **Theorem 4.7 (3-Variable Nested-IVT Master Theorem for Unwarped Polar Spirals)**:
