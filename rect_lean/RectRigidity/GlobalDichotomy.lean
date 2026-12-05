@@ -4,6 +4,7 @@ import Mathlib.MeasureTheory.Group.Prod
 import Mathlib.MeasureTheory.Covering.DensityTheorem
 import Mathlib.MeasureTheory.Integral.Bochner.Basic
 import Mathlib.MeasureTheory.Integral.Bochner.Set
+import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 import Mathlib.Analysis.Calculus.Deriv.Basic
 import Mathlib.Tactic
 import RectRigidity.RectBasic
@@ -331,5 +332,96 @@ theorem winding_sup_blowup_lower_bound
       _ ≤ M * (Real.pi * ε ^ 2) := mul_le_mul_of_nonneg_left hreal_le hM
   rw [div_le_iff₀ (by positivity : 0 < 2 * Real.pi * ε ^ 2)]
   linarith
+
+/-- **Theorem 5.6 (End-to-End Bridge from Concentrated Liouville Arc Action to Winding Blowup)**:
+Combines `liouville_shift_exact`, `closing_chord_action_bound`, and `winding_sup_blowup_lower_bound`:
+if a `C¹` arc `(x, y)` on `[t₁, t₂]` has endpoints `q₁ = (x t₁, y t₁)` and `q₂ = (x t₂, y t₂)`
+in the Euclidean `ε`-disk `B̄₂(p, ε)` and uncentered Liouville action
+`|∫ t in t₁..t₂, ½ (x(t) y'(t) - y(t) x'(t))| ≥ δ`, with `√(p₁² + p₂²) · ε + ½ ε² ≤ δ / 2`,
+then closing the `p`-centered arc with the straight segment from `q₂` to `q₁` preserves at least
+`δ / 2` of centered symplectic action, and any winding-number density `W` on `D`
+(`volume D ≤ π ε²`, `|W| ≤ M`) satisfying Green's identity must obey `M ≥ δ / (2 π ε²)`! -/
+theorem liouville_arc_to_winding_blowup
+    (x y x' y' : ℝ → ℝ) (p : Pt) {t₁ t₂ δ ε M : ℝ}
+    {D : Set Pt} {W : Pt → ℝ}
+    (hε : 0 < ε) (hM : 0 ≤ M)
+    (hx : ∀ t ∈ Set.uIcc t₁ t₂, HasDerivAt x (x' t) t)
+    (hy : ∀ t ∈ Set.uIcc t₁ t₂, HasDerivAt y (y' t) t)
+    (hint_orig : IntervalIntegrable
+      (fun t => (1 / 2 : ℝ) * (x t * y' t - y t * x' t)) volume t₁ t₂)
+    (hint_cent : IntervalIntegrable
+      (fun t => (1 / 2 : ℝ) * ((x t - p.1) * y' t - (y t - p.2) * x' t)) volume t₁ t₂)
+    (hq₁ : (x t₁ - p.1) ^ 2 + (y t₁ - p.2) ^ 2 ≤ ε ^ 2)
+    (hq₂ : (x t₂ - p.1) ^ 2 + (y t₂ - p.2) ^ 2 ≤ ε ^ 2)
+    (hact_orig : δ ≤ |∫ t in t₁..t₂, (1 / 2 : ℝ) * (x t * y' t - y t * x' t)|)
+    (hsmall : Real.sqrt (p.1 ^ 2 + p.2 ^ 2) * ε + (1 / 2 : ℝ) * ε ^ 2 ≤ δ / 2)
+    (hvol : volume D ≤ ENNReal.ofReal (Real.pi * ε ^ 2))
+    (hbound : ∀ z ∈ D, |W z| ≤ M)
+    (hgreen : (∫ z in D, W z) =
+      (∫ t in t₁..t₂, (1 / 2 : ℝ) * ((x t - p.1) * y' t - (y t - p.2) * x' t)) +
+      (1 / 2 : ℝ) * ((x t₂ - p.1) * (y t₁ - p.2) - (y t₂ - p.2) * (x t₁ - p.1))) :
+    δ / 2 ≤ |∫ z in D, W z| ∧ δ / (2 * Real.pi * ε ^ 2) ≤ M := by
+  let F : ℝ → ℝ := fun s => (1 / 2 : ℝ) * (p.1 * (y s - p.2) - p.2 * (x s - p.1))
+  have hF_deriv : ∀ t ∈ Set.uIcc t₁ t₂,
+      HasDerivAt F
+        ((1 / 2 : ℝ) * (x t * y' t - y t * x' t) -
+         (1 / 2 : ℝ) * ((x t - p.1) * y' t - (y t - p.2) * x' t)) t := by
+    intro t ht
+    have hxc : HasDerivAt (fun s => x s - p.1) (x' t) t := (hx t ht).sub_const p.1
+    have hyc : HasDerivAt (fun s => y s - p.2) (y' t) t := (hy t ht).sub_const p.2
+    have hsh := liouville_shift_exact (fun s => x s - p.1) (fun s => y s - p.2) p hxc hyc
+    convert hsh using 1
+    ring
+  have hftc :
+      (∫ t in t₁..t₂,
+        ((1 / 2 : ℝ) * (x t * y' t - y t * x' t) -
+         (1 / 2 : ℝ) * ((x t - p.1) * y' t - (y t - p.2) * x' t))) = F t₂ - F t₁ :=
+    intervalIntegral.integral_eq_sub_of_hasDerivAt hF_deriv (hint_orig.sub hint_cent)
+  have hsub_int :
+      (∫ t in t₁..t₂, (1 / 2 : ℝ) * (x t * y' t - y t * x' t)) -
+      (∫ t in t₁..t₂, (1 / 2 : ℝ) * ((x t - p.1) * y' t - (y t - p.2) * x' t)) = F t₂ - F t₁ := by
+    rw [← intervalIntegral.integral_sub hint_orig hint_cent]
+    exact hftc
+  have hshift_bound : |F t₂ - F t₁| ≤ Real.sqrt (p.1 ^ 2 + p.2 ^ 2) * ε := by
+    set dx := x t₂ - x t₁
+    set dy := y t₂ - y t₁
+    have hFdiff : F t₂ - F t₁ = (1 / 2 : ℝ) * (p.1 * dy - p.2 * dx) := by
+      simp only [F, dx, dy]; ring
+    have hdist_sq : dx ^ 2 + dy ^ 2 ≤ 4 * ε ^ 2 := by
+      have h1 : dx = (x t₂ - p.1) - (x t₁ - p.1) := by simp only [dx]; ring
+      have h2 : dy = (y t₂ - p.2) - (y t₁ - p.2) := by simp only [dy]; ring
+      rw [h1, h2]
+      nlinarith [sq_nonneg ((x t₂ - p.1) + (x t₁ - p.1)),
+                 sq_nonneg ((y t₂ - p.2) + (y t₁ - p.2))]
+    have hcs : (p.1 * dy - p.2 * dx) ^ 2 ≤ (p.1 ^ 2 + p.2 ^ 2) * (dx ^ 2 + dy ^ 2) := by
+      nlinarith [sq_nonneg (p.1 * dx + p.2 * dy)]
+    have hsq : |F t₂ - F t₁| ^ 2 ≤ (Real.sqrt (p.1 ^ 2 + p.2 ^ 2) * ε) ^ 2 := by
+      rw [sq_abs, hFdiff, mul_pow, mul_pow, Real.sq_sqrt (by positivity)]
+      have hp_nn : 0 ≤ p.1 ^ 2 + p.2 ^ 2 := by positivity
+      have hprod : (p.1 ^ 2 + p.2 ^ 2) * (dx ^ 2 + dy ^ 2) ≤ (p.1 ^ 2 + p.2 ^ 2) * (4 * ε ^ 2) :=
+        mul_le_mul_of_nonneg_left hdist_sq hp_nn
+      nlinarith
+    have hrhs_nn : 0 ≤ Real.sqrt (p.1 ^ 2 + p.2 ^ 2) * ε := by positivity
+    nlinarith [abs_nonneg (F t₂ - F t₁)]
+  have hchord_bound :
+      |(1 / 2 : ℝ) * ((x t₂ - p.1) * (y t₁ - p.2) - (y t₂ - p.2) * (x t₁ - p.1))| ≤
+        (1 / 2 : ℝ) * ε ^ 2 :=
+    closing_chord_action_bound p (x t₂, y t₂) (x t₁, y t₁) (le_of_lt hε) hq₂ hq₁
+  have hact_closed : δ / 2 ≤ |∫ z in D, W z| := by
+    set A_orig := ∫ t in t₁..t₂, (1 / 2 : ℝ) * (x t * y' t - y t * x' t)
+    set A_cent := ∫ t in t₁..t₂, (1 / 2 : ℝ) * ((x t - p.1) * y' t - (y t - p.2) * x' t)
+    set A_chord := (1 / 2 : ℝ) * ((x t₂ - p.1) * (y t₁ - p.2) - (y t₂ - p.2) * (x t₁ - p.1))
+    have hdecomp : A_orig = (A_cent + A_chord) + (F t₂ - F t₁) - A_chord := by linarith
+    have htri : |A_orig| ≤ |A_cent + A_chord| + |F t₂ - F t₁| + |A_chord| := by
+      calc |A_orig| = |(A_cent + A_chord) + ((F t₂ - F t₁) - A_chord)| := by
+              congr 1; linarith
+        _ ≤ |A_cent + A_chord| + |(F t₂ - F t₁) - A_chord| := abs_add_le _ _
+        _ ≤ |A_cent + A_chord| + (|F t₂ - F t₁| + |A_chord|) := by
+              linarith [abs_sub (F t₂ - F t₁) A_chord]
+        _ = |A_cent + A_chord| + |F t₂ - F t₁| + |A_chord| := by ring
+    rw [hgreen]
+    change δ / 2 ≤ |A_cent + A_chord|
+    linarith
+  exact ⟨hact_closed, winding_sup_blowup_lower_bound hε hM hvol hbound hact_closed⟩
 
 end RectRigidity

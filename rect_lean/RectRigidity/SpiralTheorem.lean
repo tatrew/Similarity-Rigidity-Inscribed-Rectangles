@@ -4,6 +4,8 @@ import Mathlib.Analysis.SpecialFunctions.Trigonometric.Arctan
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.ArctanDeriv
 import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 import Mathlib.Analysis.SpecialFunctions.Log.Basic
+import Mathlib.Analysis.SpecialFunctions.Log.Deriv
+import Mathlib.Analysis.Calculus.MeanValue
 import Mathlib.Topology.Order.IntermediateValue
 import Mathlib.Tactic
 import RectRigidity.RectBasic
@@ -1317,5 +1319,110 @@ theorem nested_IVT_inscribed_rectangle_on_spiral
       simp only [P, Δφ] at hStep3 ⊢; linarith
   obtain ⟨m, hm⟩ := hphase
   rw [hm, Real.cos_add_int_mul_two_pi, Real.sin_add_int_mul_two_pi]
+
+/-- The logarithmic mirror-pair ratio `q(δ) = ln(1 + δ) / (-ln(1 - δ))` governing the outer/inner
+phase ratio for arbitrary-aspect-ratio rectangles on subexponential spirals with non-increasing
+logarithmic slope `r |h'(r)|`. -/
+noncomputable def logRatio (δ : ℝ) : ℝ :=
+  Real.log (1 + δ) / (-Real.log (1 - δ))
+
+/-- **Analytic Engine of Arbitrary-Aspect-Ratio Subexponential Spirals**:
+On `(0, 1)`, `q(δ) = ln(1 + δ) / (-ln(1 - δ))` satisfies `0 < q(δ) < 1` and is strictly
+decreasing (`StrictAntiOn logRatio (Set.Ioo 0 1)`). -/
+theorem log_ratio_strictAntiOn_lt_one :
+    (∀ δ ∈ Set.Ioo (0 : ℝ) 1, 0 < logRatio δ ∧ logRatio δ < 1) ∧
+    StrictAntiOn logRatio (Set.Ioo (0 : ℝ) 1) := by
+  have hbounds : ∀ δ ∈ Set.Ioo (0 : ℝ) 1, 0 < logRatio δ ∧ logRatio δ < 1 := by
+    intro δ ⟨hδ0, hδ1⟩
+    have hlog_pos : 0 < Real.log (1 + δ) := Real.log_pos (by linarith)
+    have hlog_neg : Real.log (1 - δ) < 0 := Real.log_neg (by linarith) (by linarith)
+    have hden_pos : 0 < -Real.log (1 - δ) := by linarith
+    refine ⟨div_pos hlog_pos hden_pos, ?_⟩
+    rw [logRatio, div_lt_one hden_pos]
+    have hprod : (1 + δ) * (1 - δ) = 1 - δ ^ 2 := by ring
+    have hsum : Real.log (1 + δ) + Real.log (1 - δ) = Real.log (1 - δ ^ 2) := by
+      rw [← Real.log_mul (by linarith) (by linarith), hprod]
+    have hsq_pos : 0 < δ ^ 2 := sq_pos_of_pos hδ0
+    have hsq_lt1 : δ ^ 2 < 1 := by nlinarith
+    have hlog_sq : Real.log (1 - δ ^ 2) < 0 := Real.log_neg (by linarith) (by linarith)
+    linarith
+  -- Helper numerator `f(δ) = -(1 - δ) ln(1 - δ) - (1 + δ) ln(1 + δ)` has `f(0) = 0` and `f' < 0`:
+  let f : ℝ → ℝ := fun δ => -(1 - δ) * Real.log (1 - δ) - (1 + δ) * Real.log (1 + δ)
+  have hf_deriv : ∀ δ ∈ Set.Ioo (0 : ℝ) 1,
+      HasDerivAt f (Real.log (1 - δ) - Real.log (1 + δ)) δ := by
+    intro δ ⟨hδ0, hδ1⟩
+    have h1m : HasDerivAt (fun x : ℝ => 1 - x) (-1) δ := by
+      simpa using (hasDerivAt_id δ).const_sub (1 : ℝ)
+    have h1p : HasDerivAt (fun x : ℝ => 1 + x) 1 δ := by
+      simpa using (hasDerivAt_id δ).const_add (1 : ℝ)
+    have hlog1m : HasDerivAt (fun x : ℝ => Real.log (1 - x)) ((-1) / (1 - δ)) δ :=
+      h1m.log (by linarith)
+    have hlog1p : HasDerivAt (fun x : ℝ => Real.log (1 + x)) (1 / (1 + δ)) δ :=
+      h1p.log (by linarith)
+    have hneg1m : HasDerivAt (fun x : ℝ => -(1 - x)) 1 δ := by
+      have h := h1m.neg
+      convert h using 1; ring
+    have hterm1 : HasDerivAt (fun x : ℝ => -(1 - x) * Real.log (1 - x))
+        (1 * Real.log (1 - δ) + -(1 - δ) * ((-1) / (1 - δ))) δ :=
+      hneg1m.mul hlog1m
+    have hterm2 : HasDerivAt (fun x : ℝ => (1 + x) * Real.log (1 + x))
+        (1 * Real.log (1 + δ) + (1 + δ) * (1 / (1 + δ))) δ := h1p.mul hlog1p
+    convert hterm1.sub hterm2 using 1
+    field_simp [show (1 - δ : ℝ) ≠ 0 by linarith, show (1 + δ : ℝ) ≠ 0 by linarith]
+    ring
+  have hf_cont : ContinuousOn f (Set.Ico (0 : ℝ) 1) := by
+    intro δ ⟨hδ0, hδ1⟩
+    have hc1m : ContinuousAt (fun x : ℝ => 1 - x) δ := continuousAt_const.sub continuousAt_id
+    have hc1p : ContinuousAt (fun x : ℝ => 1 + x) δ := continuousAt_const.add continuousAt_id
+    have hcl1m : ContinuousAt (fun x : ℝ => Real.log (1 - x)) δ :=
+      (Real.continuousAt_log (by linarith)).comp hc1m
+    have hcl1p : ContinuousAt (fun x : ℝ => Real.log (1 + x)) δ :=
+      (Real.continuousAt_log (by linarith)).comp hc1p
+    exact ((hc1m.neg.mul hcl1m).sub (hc1p.mul hcl1p)).continuousWithinAt
+  have hf_anti : StrictAntiOn f (Set.Ico (0 : ℝ) 1) := by
+    refine strictAntiOn_of_deriv_neg (convex_Ico 0 1) hf_cont (fun δ hδ => ?_)
+    rw [interior_Ico] at hδ
+    rw [(hf_deriv δ hδ).deriv]
+    have hlog_neg : Real.log (1 - δ) < 0 := Real.log_neg (by linarith [hδ.2]) (by linarith [hδ.1])
+    have hlog_pos : 0 < Real.log (1 + δ) := Real.log_pos (by linarith [hδ.1])
+    linarith
+  have hf_neg : ∀ δ ∈ Set.Ioo (0 : ℝ) 1, f δ < 0 := by
+    intro δ ⟨hδ0, hδ1⟩
+    have hf0 : f 0 = 0 := by simp [f]
+    have hlt := hf_anti (Set.left_mem_Ico.2 (by norm_num)) ⟨le_of_lt hδ0, hδ1⟩ hδ0
+    linarith
+  have hq_deriv : ∀ δ ∈ Set.Ioo (0 : ℝ) 1,
+      HasDerivAt logRatio (f δ / ((1 - δ ^ 2) * (-Real.log (1 - δ)) ^ 2)) δ := by
+    intro δ ⟨hδ0, hδ1⟩
+    have h1m : HasDerivAt (fun x : ℝ => 1 - x) (-1) δ := by
+      simpa using (hasDerivAt_id δ).const_sub (1 : ℝ)
+    have h1p : HasDerivAt (fun x : ℝ => 1 + x) 1 δ := by
+      simpa using (hasDerivAt_id δ).const_add (1 : ℝ)
+    have hnum : HasDerivAt (fun x : ℝ => Real.log (1 + x)) (1 / (1 + δ)) δ :=
+      h1p.log (by linarith)
+    have hden : HasDerivAt (fun x : ℝ => -Real.log (1 - x)) (-((-1) / (1 - δ))) δ :=
+      (h1m.log (by linarith)).neg
+    have hlog_neg : Real.log (1 - δ) < 0 := Real.log_neg (by linarith) (by linarith)
+    have hden_ne : -Real.log (1 - δ) ≠ 0 := by linarith
+    convert hnum.div hden hden_ne using 1
+    · ext x; rfl
+    · have h1m_ne : (1 - δ : ℝ) ≠ 0 := by linarith
+      have h1p_ne : (1 + δ : ℝ) ≠ 0 := by linarith
+      have h1sq_ne : (1 - δ ^ 2 : ℝ) ≠ 0 := by nlinarith
+      dsimp only [f]
+      field_simp [h1m_ne, h1p_ne, h1sq_ne, hden_ne]
+      ring
+  refine ⟨hbounds, strictAntiOn_of_deriv_neg (convex_Ioo 0 1) ?_ ?_⟩
+  · intro δ hδ
+    exact (hq_deriv δ hδ).continuousAt.continuousWithinAt
+  · intro δ hδ
+    rw [interior_Ioo] at hδ
+    rw [(hq_deriv δ hδ).deriv]
+    have hnum_neg : f δ < 0 := hf_neg δ hδ
+    have h1sq_pos : 0 < 1 - δ ^ 2 := by nlinarith [hδ.1, hδ.2]
+    have hlog_neg : Real.log (1 - δ) < 0 := Real.log_neg (by linarith [hδ.2]) (by linarith [hδ.1])
+    have hneg_pos : 0 < -Real.log (1 - δ) := by linarith
+    have hden_pos : 0 < (1 - δ ^ 2) * (-Real.log (1 - δ)) ^ 2 := by positivity
+    exact div_neg_of_neg_of_pos hnum_neg hden_pos
 
 end RectRigidity

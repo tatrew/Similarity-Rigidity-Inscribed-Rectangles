@@ -61,6 +61,11 @@ noncomputable def rectQuadPos (α cx cy R a : ℝ) : Quad :=
      (cx - R * Real.cos a, cy - R * Real.sin a),
      (cx - R * Real.cos (a - α), cy - R * Real.sin (a - α)) ]
 
+/-- Evaluate a planar foliation `u : Pt → ℝ` on the 4 vertices of the rectangle
+`rectQuadPos α (q 0) (q 1) (q 2) (q 3)` (`q = (cx, cy, R, a)`). -/
+noncomputable def evalFoliationOnRect (α : ℝ) (u : Pt → ℝ) (q : Vec4) : Vec4 :=
+  fun k => u (rectQuadPos α (q 0) (q 1) (q 2) (q 3) k)
+
 lemma F_rect_rectQuadPos (α cx cy R a : ℝ) :
     F_rect α (rectQuadPos α cx cy R a) = 0 := by
   ext i
@@ -376,6 +381,17 @@ theorem det_rectMat_trig (α : ℝ) (r a : Fin 4 → ℝ) :
   rw [hunit]
   ring
 
+/-- **Square Specialization (`α = π / 2`) of the 4D Determinant Identity**:
+At `α = π / 2`, the cosine term vanishes identically and `cos(θ - π / 2) = sin θ`, yielding
+`det L_{π/2}(u) = 2 (r₀ r₁ r₂ r₃) (sin(a₀ - a₂) sin(a₁ - a₃) - sin(a₀ + a₂ - a₁ - a₃))`. -/
+theorem det_rectMat_square_trig (r a : Fin 4 → ℝ) :
+    (rectMat (Real.pi / 2) (fun k => (r k * Real.cos (a k), r k * Real.sin (a k)))).det =
+      2 * (r 0 * r 1 * r 2 * r 3) *
+        (Real.sin (a 0 - a 2) * Real.sin (a 1 - a 3) -
+         Real.sin (a 0 + a 2 - a 1 - a 3)) := by
+  rw [det_rectMat_trig, Real.cos_pi_div_two, Real.cos_sub_pi_div_two]
+  ring
+
 /-- Right-kernel determinant vanishing helper: if `v ≠ 0` and `A *ᵥ v = 0`, then `A.det = 0`. -/
 lemma det_eq_zero_of_mulVec_eq_zero {N : ℕ} {A : Matrix (Fin N) (Fin N) ℝ}
     {v : Fin N → ℝ} (hv : v ≠ 0) (hker : A.mulVec v = 0) :
@@ -451,6 +467,36 @@ noncomputable def mat4ToCLM (A : Matrix (Fin 4) (Fin 4) ℝ) : Vec4 →L[ℝ] Ve
       _ = (∑ j : Fin 4, |A i j|) * ‖x‖ := by rw [Finset.sum_mul]
       _ ≤ (∑ r : Fin 4, ∑ j : Fin 4, |A r j|) * ‖x‖ :=
           mul_le_mul_of_nonneg_right hrow (norm_nonneg x))
+
+/-- Operator norm bound for `mat4ToCLM A`: `‖mat4ToCLM A‖ ≤ ∑ i, ∑ j, |A i j|`. -/
+lemma opNorm_mat4ToCLM_le (A : Matrix (Fin 4) (Fin 4) ℝ) :
+    ‖mat4ToCLM A‖ ≤ ∑ i : Fin 4, ∑ j : Fin 4, |A i j| :=
+  LinearMap.mkContinuous_norm_le _
+    (Finset.sum_nonneg (fun _ _ => Finset.sum_nonneg (fun _ _ => abs_nonneg _))) _
+
+lemma mat4ToCLM_sub (A B : Matrix (Fin 4) (Fin 4) ℝ) :
+    mat4ToCLM (A - B) = mat4ToCLM A - mat4ToCLM B := by
+  ext x i
+  simp [mat4ToCLM, Matrix.mulVec, dotProduct, Fin.sum_univ_four]
+
+/-- Convert a nonsingular `4 × 4` real matrix (`A.det ≠ 0`) into a `ContinuousLinearEquiv`
+`Vec4 ≃L[ℝ] Vec4` whose underlying continuous linear map is `mat4ToCLM A`. -/
+noncomputable def mat4EquivOfDetNeZero (A : Matrix (Fin 4) (Fin 4) ℝ) (hdet : A.det ≠ 0) :
+    Vec4 ≃L[ℝ] Vec4 :=
+  have hunit : IsUnit A.det := isUnit_iff_ne_zero.2 hdet
+  { toLinearEquiv :=
+      { toFun := fun x => (mat4ToCLM A) x
+        invFun := fun y => (mat4ToCLM A⁻¹) y
+        map_add' := fun x y => (mat4ToCLM A).map_add x y
+        map_smul' := fun c x => (mat4ToCLM A).map_smul c x
+        left_inv := fun x => by
+          change A⁻¹.mulVec (A.mulVec x) = x
+          rw [Matrix.mulVec_mulVec, Matrix.nonsing_inv_mul A hunit, Matrix.one_mulVec]
+        right_inv := fun y => by
+          change A.mulVec (A⁻¹.mulVec y) = y
+          rw [Matrix.mulVec_mulVec, Matrix.mul_nonsing_inv A hunit, Matrix.one_mulVec] }
+    continuous_toFun := (mat4ToCLM A).continuous
+    continuous_invFun := (mat4ToCLM A⁻¹).continuous }
 
 /-- **Theorem 1.3 (Transverse 4D Rectangle Contraction Lemma)**:
 Generalizes Banach fixed-point existence and local uniqueness from squares (`α = π/2`) to

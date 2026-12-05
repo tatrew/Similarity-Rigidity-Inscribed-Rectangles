@@ -5,6 +5,8 @@ import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
 import Mathlib.Analysis.Calculus.Deriv.Basic
 import Mathlib.Analysis.Calculus.Deriv.Pow
+import Mathlib.Analysis.Calculus.FDeriv.Mul
+import Mathlib.Analysis.Calculus.FDeriv.Prod
 import Mathlib.Tactic
 import RectRigidity.RectBasic
 
@@ -795,6 +797,21 @@ theorem ellipse_nondegenerate_square_R3 (a cx k : ℝ) :
   rw [ellipse_nondegenerate_R3, Real.cos_sub, Real.cos_pi_div_two, Real.sin_pi_div_two]
   ring
 
+/-- **Non-Degeneracy of the Log-Elliptic Foliation `u₀(x, y) = -(1/2) ln(x² + k y²)`**:
+At `c = (1, 0)` (strictly inside `{x > 0}`), the 3-jet of `-u₀(1 + x, y) = (1/2) ln((1 + x)² + k y²)`
+has `g = 1`, `hxx = -1`, `hxy = 0`, `hyy = k`, `t₃₀ = 2`, `t₂₁ = 0`, `t₁₂ = -2 k`, `t₀₃ = 0`,
+giving `P₁ = 0`, `P₂ = k(k - 1)`, and leading `R³` coefficient
+`-4 k (k - 1) sin² α cos(2a - α)` — strictly nonzero for all `k ∉ {0, 1}`, `α ∈ (0, π)`,
+and `a = α / 2` (where `cos(2a - α) = 1`). Since `det DΨ_α[-U] = det DΨ_α[U]`, this directly
+supplies the base non-degeneracy for single elliptic exponential spirals (`M = 1`). -/
+theorem log_ellipse_nondegenerate_R3 (α a k : ℝ) :
+    -2 * (1 : ℝ) ^ 2 * Real.sin α ^ 2 *
+      (rigP1 1 (-1) 0 k 0 0 * Real.sin (2 * a - α) +
+       2 * rigP2 1 (-1) 0 k (-2 * k) * Real.cos (2 * a - α)) =
+    -4 * k * (k - 1) * Real.sin α ^ 2 * Real.cos (2 * a - α) := by
+  unfold rigP1 rigP2
+  ring
+
 /-- Complex rigidity expression for a polar spiral foliation `u(r, φ) = h(r) - φ`
 with `q = r h'(r)`, `q₁ = q'(r)`, `q₂ = q''(r)`:
 `∂_z²((z / z̄) · (q - i)/(q + i)) = i (r (q + i) q₂ - 2 r q₁² + 3 (q + i) q₁) / (2 r (q + i)³)`. -/
@@ -863,6 +880,91 @@ noncomputable def psiGradJac (α a R : ℝ) (g : Quad) : Matrix (Fin 4) (Fin 4) 
       (g 1).1, (g 1).2,  c1 * (g 1).1 + s1 * (g 1).2,  R * (-s1 * (g 1).1 + c1 * (g 1).2);
       (g 2).1, (g 2).2, -c0 * (g 2).1 - s0 * (g 2).2,  R * ( s0 * (g 2).1 - c0 * (g 2).2);
       (g 3).1, (g 3).2, -c1 * (g 3).1 - s1 * (g 3).2,  R * ( s1 * (g 3).1 - c1 * (g 3).2) ]
+
+/-- Continuous linear functional `Pt →L[ℝ] ℝ` given by dot product with a planar gradient vector `v`. -/
+noncomputable def gradCLM (v : Pt) : Pt →L[ℝ] ℝ :=
+  v.1 • ContinuousLinearMap.fst ℝ ℝ ℝ + v.2 • ContinuousLinearMap.snd ℝ ℝ ℝ
+
+@[simp] lemma gradCLM_apply (v w : Pt) : gradCLM v w = v.1 * w.1 + v.2 * w.2 := rfl
+
+private lemma hasFDerivAt_clm_congr {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    [NormedAddCommGroup F] [NormedSpace ℝ F] {f : E → F} {L₁ L₂ : E →L[ℝ] F} {x : E}
+    (h : HasFDerivAt f L₁ x) (heq : ∀ v, L₁ v = L₂ v) : HasFDerivAt f L₂ x := by
+  rwa [ContinuousLinearMap.ext heq] at h
+
+/-- **Certified Finite-Radius Fréchet Derivative Bridge**:
+For ANY planar function `u : Pt → ℝ` that is Fréchet-differentiable at the four vertices
+`P_k = rectQuadPos α (q 0) (q 1) (q 2) (q 3) k` with gradients `g k`
+(`HasFDerivAt u (gradCLM (g k)) (P k)`), the 4D evaluation map `evalFoliationOnRect α u : Vec4 → Vec4`
+is Fréchet-differentiable at `q` with exact derivative `mat4ToCLM (psiGradJac α (q 3) (q 2) g)`. -/
+theorem psiGradJac_hasFDerivAt (α : ℝ) (u : Pt → ℝ) (q : Vec4) (g : Quad)
+    (hu : ∀ k : Fin 4, HasFDerivAt u (gradCLM (g k)) (rectQuadPos α (q 0) (q 1) (q 2) (q 3) k)) :
+    HasFDerivAt (evalFoliationOnRect α u) (mat4ToCLM (psiGradJac α (q 3) (q 2) g)) q := by
+  let pCLM : Fin 4 → (Vec4 →L[ℝ] ℝ) :=
+    fun i => ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : Fin 4 => ℝ) i
+  have hp0 : HasFDerivAt (fun x : Vec4 => x 0) (pCLM 0) q := hasFDerivAt_apply (0 : Fin 4) q
+  have hp1 : HasFDerivAt (fun x : Vec4 => x 1) (pCLM 1) q := hasFDerivAt_apply (1 : Fin 4) q
+  have hp2 : HasFDerivAt (fun x : Vec4 => x 2) (pCLM 2) q := hasFDerivAt_apply (2 : Fin 4) q
+  have hp3 : HasFDerivAt (fun x : Vec4 => x 3) (pCLM 3) q := hasFDerivAt_apply (3 : Fin 4) q
+  have hcos0 := (Real.hasDerivAt_cos (q 3)).comp_hasFDerivAt q hp3
+  have hsin0 := (Real.hasDerivAt_sin (q 3)).comp_hasFDerivAt q hp3
+  have hsub3 := hp3.sub_const α
+  have hcos1 := (Real.hasDerivAt_cos (q 3 - α)).comp_hasFDerivAt q hsub3
+  have hsin1 := (Real.hasDerivAt_sin (q 3 - α)).comp_hasFDerivAt q hsub3
+  have hrc0 := hp2.mul hcos0
+  have hrs0 := hp2.mul hsin0
+  have hrc1 := hp2.mul hcos1
+  have hrs1 := hp2.mul hsin1
+  have hmat_pi : mat4ToCLM (psiGradJac α (q 3) (q 2) g) =
+      ContinuousLinearMap.pi (fun k => (pCLM k).comp (mat4ToCLM (psiGradJac α (q 3) (q 2) g))) := by
+    ext x k; rfl
+  rw [hmat_pi,
+      show evalFoliationOnRect α u = fun x k => u (rectQuadPos α (x 0) (x 1) (x 2) (x 3) k) from rfl,
+      hasFDerivAt_pi]
+  intro k
+  fin_cases k
+  · change HasFDerivAt (fun x : Vec4 => u (x 0 + x 2 * Real.cos (x 3), x 1 + x 2 * Real.sin (x 3)))
+      ((pCLM 0).comp (mat4ToCLM (psiGradJac α (q 3) (q 2) g))) q
+    have hu0 : HasFDerivAt u (gradCLM (g 0)) (q 0 + q 2 * Real.cos (q 3), q 1 + q 2 * Real.sin (q 3)) := by
+      simpa [rectQuadPos] using hu 0
+    have hP0 := (hp0.add hrc0).prodMk (hp1.add hrs0)
+    change HasFDerivAt (fun x : Vec4 => (x 0 + x 2 * Real.cos (x 3), x 1 + x 2 * Real.sin (x 3))) _ q at hP0
+    refine hasFDerivAt_clm_congr (hu0.comp q hP0) (fun v => ?_)
+    simp [pCLM, gradCLM_apply, mat4ToCLM, psiGradJac, Matrix.mulVec, dotProduct, Fin.sum_univ_four]
+    ring
+  · change HasFDerivAt
+      (fun x : Vec4 => u (x 0 + x 2 * Real.cos (x 3 - α), x 1 + x 2 * Real.sin (x 3 - α)))
+      ((pCLM 1).comp (mat4ToCLM (psiGradJac α (q 3) (q 2) g))) q
+    have hu1 : HasFDerivAt u (gradCLM (g 1))
+        (q 0 + q 2 * Real.cos (q 3 - α), q 1 + q 2 * Real.sin (q 3 - α)) := by
+      simpa [rectQuadPos] using hu 1
+    have hP1 := (hp0.add hrc1).prodMk (hp1.add hrs1)
+    change HasFDerivAt
+      (fun x : Vec4 => (x 0 + x 2 * Real.cos (x 3 - α), x 1 + x 2 * Real.sin (x 3 - α))) _ q at hP1
+    refine hasFDerivAt_clm_congr (hu1.comp q hP1) (fun v => ?_)
+    simp [pCLM, gradCLM_apply, mat4ToCLM, psiGradJac, Matrix.mulVec, dotProduct, Fin.sum_univ_four]
+    ring
+  · change HasFDerivAt (fun x : Vec4 => u (x 0 - x 2 * Real.cos (x 3), x 1 - x 2 * Real.sin (x 3)))
+      ((pCLM 2).comp (mat4ToCLM (psiGradJac α (q 3) (q 2) g))) q
+    have hu2 : HasFDerivAt u (gradCLM (g 2)) (q 0 - q 2 * Real.cos (q 3), q 1 - q 2 * Real.sin (q 3)) := by
+      simpa [rectQuadPos] using hu 2
+    have hP2 := (hp0.sub hrc0).prodMk (hp1.sub hrs0)
+    change HasFDerivAt (fun x : Vec4 => (x 0 - x 2 * Real.cos (x 3), x 1 - x 2 * Real.sin (x 3))) _ q at hP2
+    refine hasFDerivAt_clm_congr (hu2.comp q hP2) (fun v => ?_)
+    simp [pCLM, gradCLM_apply, mat4ToCLM, psiGradJac, Matrix.mulVec, dotProduct, Fin.sum_univ_four]
+    ring
+  · change HasFDerivAt
+      (fun x : Vec4 => u (x 0 - x 2 * Real.cos (x 3 - α), x 1 - x 2 * Real.sin (x 3 - α)))
+      ((pCLM 3).comp (mat4ToCLM (psiGradJac α (q 3) (q 2) g))) q
+    have hu3 : HasFDerivAt u (gradCLM (g 3))
+        (q 0 - q 2 * Real.cos (q 3 - α), q 1 - q 2 * Real.sin (q 3 - α)) := by
+      simpa [rectQuadPos] using hu 3
+    have hP3 := (hp0.sub hrc1).prodMk (hp1.sub hrs1)
+    change HasFDerivAt
+      (fun x : Vec4 => (x 0 - x 2 * Real.cos (x 3 - α), x 1 - x 2 * Real.sin (x 3 - α))) _ q at hP3
+    refine hasFDerivAt_clm_congr (hu3.comp q hP3) (fun v => ?_)
+    simp [pCLM, gradCLM_apply, mat4ToCLM, psiGradJac, Matrix.mulVec, dotProduct, Fin.sum_univ_four]
+    ring
 
 /-- **Exact Finite-Radius Duality Identity**:
 For ANY diagonal angle `α`, orientation `a`, finite radius `R`, and ANY four vertex gradients
@@ -980,6 +1082,23 @@ theorem polyRigidity_eq_eight_phase_trig (α : ℝ) (θ : Fin 4 → ℝ) :
   simp only [Complex.I_sq]
   ring
 
+/-- **Square Factorization (`α = π / 2`) of the Bilinear Rigidity Polynomial**:
+At `α = π / 2` (`A = e^{iπ/2} = i`), `(A - 1)² = -2i`, `(A + 1)² = 2i`, and `A² = -1`,
+collapsing `polyRigidity (π / 2)` into the compact factored identity
+`P_{π/2}(w₀, w₁, w₂, w₃) = 2i (w₀ - w₂)(w₃ - w₁) - 4 (w₀ w₂ - w₁ w₃)`. -/
+theorem polyRigidity_square_factorization (w : Fin 4 → ℂ) :
+    polyRigidity (Real.pi / 2) w =
+      2 * Complex.I * (w 0 - w 2) * (w 3 - w 1) - 4 * (w 0 * w 2 - w 1 * w 3) := by
+  unfold polyRigidity
+  have hA : Complex.exp (Complex.I * ((Real.pi / 2 : ℝ) : ℂ)) = Complex.I := by
+    push_cast
+    rw [mul_comm]
+    exact Complex.exp_pi_div_two_mul_I
+  rw [hA]
+  ring_nf
+  simp only [Complex.I_sq]
+  ring
+
 /-- **Certified Non-Smooth Polygonal $C^{0,1}$ Witness (`u(x, y) = max(|x|, |y|)`)**:
 Although the piecewise-linear $\ell^\infty$-square foliation `u(x, y) = max(|x|, |y|)` has
 vanishing local rigidity invariant `∂_z²(e^{2iθ}) ≡ 0` on every open quadrant, at finite radius
@@ -1065,5 +1184,100 @@ theorem linf_square_foliation_nondegenerate {α : ℝ} (hα0 : 0 < α) (hαpi : 
       1 - 1 / 2 * Real.cos (-Real.pi / 4 + α / 2 - α) <
         1 - 1 / 2 * Real.sin (-Real.pi / 4 + α / 2 - α)
     rw [hca1, hsa1]; constructor <;> nlinarith
+
+/-- **Certified Log-$\ell^\infty$ Finite-Radius Witness for Single Polygonal Spirals (`M = 1`)**:
+For `u₀(x, y) = -ln(max(|x|, |y|))` at `q₀ = (1, 1, 1/2, -π/4 + α/2)` and EVERY `α ∈ (0, π)`:
+1. All four vertices lie strictly in `[1/2, 3/2] × [1/2, 3/2]` (hence in the open first quadrant
+   `{x > 0, y > 0}`, where polar angle `φ = arctan(y / x) ∈ (0, π/2)` is smooth and bounded),
+2. `P₀, P₁` lie in the open East cone (`|y| < x`, `∇u₀ = (-1/x, 0)`) and `P₂, P₃` lie in the
+   open North cone (`|x| < y`, `∇u₀ = (0, -1/y)`), so `u₀` is locally `C^∞` near all four vertices,
+3. The exact finite-radius Jacobian determinant equals
+   `2 sin²(α / 2) / ((Q 0).1 * (Q 1).1 * (Q 2).2 * (Q 3).2) ≥ (32 / 81) sin²(α / 2) > 0`! -/
+theorem log_linf_square_foliation_nondegenerate {α : ℝ} (hα0 : 0 < α) (hαpi : α < Real.pi) :
+    let Q := rectQuadPos α 1 1 (1 / 2) (-Real.pi / 4 + α / 2)
+    let g : Quad := ![(-(1 / (Q 0).1), 0), (-(1 / (Q 1).1), 0),
+                      (0, -(1 / (Q 2).2)), (0, -(1 / (Q 3).2))]
+    (∀ k : Fin 4, 1 / 2 ≤ (Q k).1 ∧ (Q k).1 ≤ 3 / 2 ∧ 1 / 2 ≤ (Q k).2 ∧ (Q k).2 ≤ 3 / 2) ∧
+    (|(Q 0).2| < (Q 0).1 ∧ |(Q 1).2| < (Q 1).1) ∧
+    (|(Q 2).1| < (Q 2).2 ∧ |(Q 3).1| < (Q 3).2) ∧
+    (psiGradJac α (-Real.pi / 4 + α / 2) (1 / 2) g).det =
+      2 * Real.sin (α / 2) ^ 2 / ((Q 0).1 * (Q 1).1 * (Q 2).2 * (Q 3).2) ∧
+    (32 / 81 : ℝ) * Real.sin (α / 2) ^ 2 ≤
+      (psiGradJac α (-Real.pi / 4 + α / 2) (1 / 2) g).det ∧
+    0 < (32 / 81 : ℝ) * Real.sin (α / 2) ^ 2 := by
+  intro Q g
+  obtain ⟨hE, hN, _, _⟩ := linf_square_foliation_nondegenerate hα0 hαpi
+  have hbox : ∀ k : Fin 4,
+      1 / 2 ≤ (Q k).1 ∧ (Q k).1 ≤ 3 / 2 ∧ 1 / 2 ≤ (Q k).2 ∧ (Q k).2 ≤ 3 / 2 := by
+    intro k
+    have hc1 := abs_le.1 (Real.abs_cos_le_one (-Real.pi / 4 + α / 2))
+    have hs1 := abs_le.1 (Real.abs_sin_le_one (-Real.pi / 4 + α / 2))
+    have hc2 := abs_le.1 (Real.abs_cos_le_one (-Real.pi / 4 + α / 2 - α))
+    have hs2 := abs_le.1 (Real.abs_sin_le_one (-Real.pi / 4 + α / 2 - α))
+    fin_cases k
+    · change 1 / 2 ≤ 1 + 1 / 2 * Real.cos _ ∧ 1 + 1 / 2 * Real.cos _ ≤ 3 / 2 ∧
+             1 / 2 ≤ 1 + 1 / 2 * Real.sin _ ∧ 1 + 1 / 2 * Real.sin _ ≤ 3 / 2
+      refine ⟨by linarith, by linarith, by linarith, by linarith⟩
+    · change 1 / 2 ≤ 1 + 1 / 2 * Real.cos _ ∧ 1 + 1 / 2 * Real.cos _ ≤ 3 / 2 ∧
+             1 / 2 ≤ 1 + 1 / 2 * Real.sin _ ∧ 1 + 1 / 2 * Real.sin _ ≤ 3 / 2
+      refine ⟨by linarith, by linarith, by linarith, by linarith⟩
+    · change 1 / 2 ≤ 1 - 1 / 2 * Real.cos _ ∧ 1 - 1 / 2 * Real.cos _ ≤ 3 / 2 ∧
+             1 / 2 ≤ 1 - 1 / 2 * Real.sin _ ∧ 1 - 1 / 2 * Real.sin _ ≤ 3 / 2
+      refine ⟨by linarith, by linarith, by linarith, by linarith⟩
+    · change 1 / 2 ≤ 1 - 1 / 2 * Real.cos _ ∧ 1 - 1 / 2 * Real.cos _ ≤ 3 / 2 ∧
+             1 / 2 ≤ 1 - 1 / 2 * Real.sin _ ∧ 1 - 1 / 2 * Real.sin _ ≤ 3 / 2
+      refine ⟨by linarith, by linarith, by linarith, by linarith⟩
+  have hdet :
+      (psiGradJac α (-Real.pi / 4 + α / 2) (1 / 2) g).det =
+        2 * Real.sin (α / 2) ^ 2 / ((Q 0).1 * (Q 1).1 * (Q 2).2 * (Q 3).2) := by
+    rw [det_psiGradJac_eq_R_mul_det_rectMat]
+    let r : Fin 4 → ℝ := ![1 / (Q 0).1, 1 / (Q 1).1, 1 / (Q 2).2, 1 / (Q 3).2]
+    let θ : Fin 4 → ℝ := ![Real.pi, Real.pi, 3 * Real.pi / 2, 3 * Real.pi / 2]
+    have hgrad : g = fun k => (r k * Real.cos (θ k), r k * Real.sin (θ k)) := by
+      have hcos3 : Real.cos (3 * Real.pi / 2) = 0 := by
+        have h : 3 * Real.pi / 2 = Real.pi / 2 + Real.pi := by ring
+        rw [h, Real.cos_add_pi, Real.cos_pi_div_two, neg_zero]
+      have hsin3 : Real.sin (3 * Real.pi / 2) = -1 := by
+        have h : 3 * Real.pi / 2 = Real.pi / 2 + Real.pi := by ring
+        rw [h, Real.sin_add_pi, Real.sin_pi_div_two]
+      ext k <;> fin_cases k <;> simp [g, r, θ, hcos3, hsin3]
+    rw [hgrad, det_rectMat_trig]
+    simp only [r, θ, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val]
+    have h1 : Real.pi - 3 * Real.pi / 2 = -(Real.pi / 2) := by ring
+    have h2 : Real.pi + 3 * Real.pi / 2 - Real.pi - 3 * Real.pi / 2 - α = -α := by ring
+    rw [h1, h2, Real.sin_neg, Real.cos_neg, Real.cos_neg, Real.sin_pi_div_two, Real.cos_pi_div_two]
+    have hcos_double : Real.cos α = 1 - 2 * Real.sin (α / 2) ^ 2 := by
+      have := Real.cos_two_mul (α / 2)
+      have harg : 2 * (α / 2) = α := by ring
+      rw [harg] at this
+      have hc := Real.cos_sq_add_sin_sq (α / 2)
+      linarith
+    rw [hcos_double]
+    ring
+  have hsin_pos : 0 < Real.sin (α / 2) :=
+    Real.sin_pos_of_pos_of_lt_pi (by linarith) (by linarith)
+  have hx0_pos : 0 < (Q 0).1 := by linarith [(hbox 0).1]
+  have hx1_pos : 0 < (Q 1).1 := by linarith [(hbox 1).1]
+  have hy2_pos : 0 < (Q 2).2 := by linarith [(hbox 2).2.2.1]
+  have hy3_pos : 0 < (Q 3).2 := by linarith [(hbox 3).2.2.1]
+  have hprod_pos : 0 < (Q 0).1 * (Q 1).1 * (Q 2).2 * (Q 3).2 := by positivity
+  have hprod_le : (Q 0).1 * (Q 1).1 * (Q 2).2 * (Q 3).2 ≤ (81 / 16 : ℝ) := by
+    have h0 : (Q 0).1 ≤ 3 / 2 := (hbox 0).2.1
+    have h1 : (Q 1).1 ≤ 3 / 2 := (hbox 1).2.1
+    have h2 : (Q 2).2 ≤ 3 / 2 := (hbox 2).2.2.2
+    have h3 : (Q 3).2 ≤ 3 / 2 := (hbox 3).2.2.2
+    have h01 : (Q 0).1 * (Q 1).1 ≤ (3 / 2) * (3 / 2) :=
+      mul_le_mul h0 h1 (le_of_lt hx1_pos) (by norm_num)
+    have h23 : (Q 2).2 * (Q 3).2 ≤ (3 / 2) * (3 / 2) :=
+      mul_le_mul h2 h3 (le_of_lt hy3_pos) (by norm_num)
+    have h0123 : ((Q 0).1 * (Q 1).1) * ((Q 2).2 * (Q 3).2) ≤
+        ((3 / 2) * (3 / 2)) * ((3 / 2) * (3 / 2)) :=
+      mul_le_mul h01 h23 (by positivity) (by norm_num)
+    linarith
+  have hlb : (32 / 81 : ℝ) * Real.sin (α / 2) ^ 2 ≤
+      2 * Real.sin (α / 2) ^ 2 / ((Q 0).1 * (Q 1).1 * (Q 2).2 * (Q 3).2) := by
+    rw [le_div_iff₀ hprod_pos]
+    nlinarith [sq_nonneg (Real.sin (α / 2))]
+  exact ⟨hbox, hE, hN, hdet, hdet ▸ hlb, by positivity⟩
 
 end RectRigidity
